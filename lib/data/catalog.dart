@@ -96,10 +96,20 @@ class Catalog {
     return null;
   }
 
-  /// 同形異義詞：與 [word] 韓文寫法相同、但意思不同的其他單字。
-  static List<WordItem> homographsOf(WordItem word) => words
-      .where((w) => w.hangul == word.hangul && w.id != word.id)
-      .toList();
+  /// 同形異義詞：與 [word] 韓文寫法相同、但意思不同的其他單字（依單字庫順序，不含自己）。
+  /// 複習卡、單字列表、辭典每張卡都會用到，所以先依韓文分組。
+  static List<WordItem> homographsOf(WordItem word) => <WordItem>[
+        for (final w in _wordsByHangul[word.hangul] ?? const <WordItem>[])
+          if (w.id != word.id) w,
+      ];
+
+  static final Map<String, List<WordItem>> _wordsByHangul = () {
+    final map = <String, List<WordItem>>{};
+    for (final w in words) {
+      map.putIfAbsent(w.hangul, () => <WordItem>[]).add(w);
+    }
+    return map;
+  }();
 
   /// 由例句 id 找到文法點與例句；格式錯誤或找不到時回傳 null。
   static GrammarExampleRef? grammarExample(String exampleId) {

@@ -508,6 +508,41 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('同形字：翻開前給韓文例句當線索，翻開後提示另一個意思', (tester) async {
+    const size = Size(360, 740);
+    final word = Catalog.wordById('word:분#分')!;
+    final now = DateTime(2026, 10, 29, 12);
+    await _pumpApp(
+      tester,
+      size,
+      data: ProgressData(reviews: <String, ReviewState>{
+        word.id: ReviewState(
+          itemId: word.id,
+          repetitions: 1,
+          intervalDays: 1,
+          ease: 2.5,
+          lapses: 0,
+          dueAt: now.subtract(const Duration(hours: 1)),
+          lastReviewedAt: now.subtract(const Duration(days: 1)),
+        ),
+      }),
+    );
+
+    await _openReview(tester, size);
+    expect(find.text(word.hangul), findsOneWidget);
+    expect(find.text('這個寫法在本 App 收了 2 個意思，請照例句想是哪一個'), findsOneWidget);
+    expect(find.text(word.example), findsOneWidget);
+    expect(find.text(word.meaning), findsNothing);
+
+    await tester.tap(find.text('顯示意思'));
+    await tester.pumpAndSettle();
+    expect(find.text('這個寫法在本 App 收了 2 個意思，請照例句想是哪一個'), findsNothing);
+    expect(find.textContaining('同形字（寫法一樣、意思不同）', findRichText: true),
+        findsOneWidget);
+    expect(find.textContaining('位（敬稱）', findRichText: true), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('首頁的「學習進度」連結可以打開進度頁', (tester) async {
     const size = Size(360, 740);
     await _pumpApp(tester, size);

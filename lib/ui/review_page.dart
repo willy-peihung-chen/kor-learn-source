@@ -9,6 +9,7 @@ import '../util/format.dart';
 import 'app_scope.dart';
 import 'haeyo_form_line.dart';
 import 'hanja_suffix_line.dart';
+import 'homograph_line.dart';
 import 'speak_button.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -276,12 +277,14 @@ class _ReviewSessionPageState extends State<ReviewSessionPage> {
           SpeakButton(text: word.hangul, tooltip: '朗讀單字'),
         ],
       ),
+      if (!showAnswer) ..._homographContext(context, word),
       if (showAnswer) ...<Widget>[
         const SizedBox(height: 16),
         Text(word.meaning, style: theme.textTheme.headlineSmall),
         ..._hanja(context, word),
         ..._suffix(word),
         ..._haeyo(word),
+        ..._homographs(word),
         if (isHard && note.isNotEmpty) ...<Widget>[
           const SizedBox(height: 20),
           ...note,
@@ -352,6 +355,7 @@ class _ReviewSessionPageState extends State<ReviewSessionPage> {
         ..._hanja(context, word),
         ..._suffix(word),
         ..._haeyo(word),
+        ..._homographs(word),
         if (isHard && note.isNotEmpty) ...<Widget>[
           const SizedBox(height: 20),
           ...note,
@@ -399,6 +403,31 @@ class _ReviewSessionPageState extends State<ReviewSessionPage> {
     return <Widget>[
       const SizedBox(height: 2),
       HaeyoFormLine(word: word, center: true),
+    ];
+  }
+
+  /// 同形字翻開後多一行「另有…」（沒有同形字時 HomographLine 不顯示）。
+  List<Widget> _homographs(WordItem word) =>
+      <Widget>[HomographLine(word: word, center: true)];
+
+  /// 韓文→中文卡的同形字：只看韓文分不出是哪個意思，翻開前先給韓文例句當線索
+  /// （不給中文翻譯）。
+  List<Widget> _homographContext(BuildContext context, WordItem word) {
+    final count = Catalog.homographsOf(word).length;
+    if (count == 0) {
+      return const <Widget>[];
+    }
+    final theme = Theme.of(context);
+    return <Widget>[
+      const SizedBox(height: 12),
+      Text(
+        '這個寫法在本 App 收了 ${count + 1} 個意思，請照例句想是哪一個',
+        style: theme.textTheme.bodySmall
+            ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 4),
+      Text(word.example, style: hangulStyle(18), textAlign: TextAlign.center),
     ];
   }
 

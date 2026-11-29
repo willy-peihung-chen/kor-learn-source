@@ -8,6 +8,7 @@ import '../state/app_state.dart';
 import 'app_scope.dart';
 import 'haeyo_form_line.dart';
 import 'hanja_suffix_line.dart';
+import 'homograph_line.dart';
 import 'progress_page.dart';
 import 'review_page.dart';
 import 'speak_button.dart';
@@ -295,6 +296,7 @@ class _WordRow extends StatelessWidget {
         ),
         HanjaSuffixLine(word: word, compact: true),
         HaeyoFormLine(word: word),
+        HomographLine(word: word),
         const SizedBox(height: 6),
         Row(
           children: <Widget>[

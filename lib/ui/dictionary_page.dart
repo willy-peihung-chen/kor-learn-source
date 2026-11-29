@@ -5,6 +5,7 @@ import '../data/content_models.dart';
 import '../logic/dictionary.dart';
 import 'haeyo_form_line.dart';
 import 'hanja_suffix_line.dart';
+import 'homograph_line.dart';
 import 'speak_button.dart';
 import 'theme.dart';
 import 'widgets.dart';
@@ -170,6 +171,7 @@ class _ResultCard extends StatelessWidget {
           ),
         HanjaSuffixLine(word: word),
         HaeyoFormLine(word: word),
+        HomographLine(word: word),
         const SizedBox(height: 6),
         Row(
           children: <Widget>[
