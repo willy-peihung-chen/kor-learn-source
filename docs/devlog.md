@@ -969,3 +969,19 @@
 - 原因：這三個檔案已無引用；`jamo_test.dart` 早已是空殼（沒有測試項），所以刪除不影響 test 項數。
 - 驗證：log（11/29 15:02～15:03，晚於刪檔指令）：analyze No issues found、test 229 項全部通過（與刪檔前相同）。未重跑 validate／audio（沒動內容與語音）。
 - 還沒確認：尚未 commit／push；沒有重新部署（刪的是未使用的檔案，不影響線上版）。
+
+### 2026-11-29 下午：「已學 N 個」改成評過普通或熟悉才算；補兩個結束畫面測試
+
+- 你的要求：交接包第 3 節第 1、3 項可以做（第 2 項複習間隔表不做）。第 1 項我讀程式後提出取捨：新字額度若也改成「評過普通／熟悉才算」，越常答錯一天收進的新字越多；要擋住又會和現在幾乎一樣。你選「只改『已學 N 個』，額度維持現狀」。
+- 決定：`ReviewState` 新增 `passed`（曾評過普通或熟悉；之後答錯仍是 true），存檔多一個 `passed` 欄位；舊紀錄沒有這欄一律當作已學，避免已學數突然變少。排程用的 `isNewWord` 不變（評過「不熟悉」的字照排程重做，不會又被當成新字），另加 `isLearnedWord`。
+- 改了什麼：
+  - `lib/logic/srs.dart`：`ReviewState.passed`（JSON 讀寫、`Srs.review` 計算）。
+  - `lib/state/app_state.dart`：`isLearnedWord`；`learnedWordIds`／`learnedWordCount`、`topicProgress`、`learnedCount` 改用 passed。每日新字額度不動。
+  - `lib/ui/vocab_page.dart`：單字列的勾勾改看 `isLearnedWord`。
+  - `lib/ui/quiz_page.dart`：混合測驗的單字範圍（本來就用 `learnedWordIds`）因此只含已學的字；說明改「已學單字 N 個」與新的開始條件。
+  - `lib/ui/review_page.dart`：「今天的新單字已學完」→「今天的新單字額度已用完」，結束畫面同樣改「額度已經用完」（額度和「已學」算法不同，避免混淆）。
+  - `lib/ui/progress_page.dart`：「已學」說明補上「評過普通或熟悉（韓文→中文）」；今天新單字的小字改「已開始學 / 今天額度」。
+  - `docs/review_improvements.md`：補「已學」的定義。
+  - 測試：`test/srs_test.dart` +2（passed 規則、舊紀錄）、`test/storage_test.dart` +2（只評不熟悉不算已學但佔額度、重啟後保留；中文→韓文不影響已學）、`test/widget_test.dart` +3（停在結束頁超過 10 分鐘才按「現在繼續練」；「再來一輪」與「現在繼續練」同時出現；單字頁「已學 1 / N 個」），並改 1 處斷言文字（額度已經用完）、`_pumpApp` 可傳時鐘、新增 `_revealAndRate`。
+- 審查（Opus，指定模型）：第一輪無必改；採用：額度提示改字、預設值註解、`_pumpApp` 加括號、docs 段落調整、補「已學」widget 測試；另依它的提醒查了完整專案，發現混合測驗也用 `learnedWordIds`，一併改說明。第二輪無必改；採用：評分按鈕用 `find.widgetWithText(FilledButton, …)`（避免單字意思剛好是「普通」時找到兩個）、混合測驗開始條件文字、進度頁兩處文字。
+- 驗證：log（11/29 15:38～15:39，晚於寫回 15:35）：analyze No issues found、test 236 項全部通過（原 229 項＋7）。**尚未驗證**：手機實測（已學數、勾勾、混合測驗說明的實際畫面）；尚未部署。

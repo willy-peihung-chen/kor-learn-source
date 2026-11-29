@@ -230,6 +230,46 @@ void main() {
       expect(broken.firstReviewedAt, isNull);
     });
 
+    test('passed：只評過「不熟悉」是 false；評過普通或熟悉後一直是 true', () {
+      final s = review(null, ReviewRating.unfamiliar);
+      expect(s.passed, isFalse);
+      // 同一輪重做又答錯：仍是 false。
+      final s2 = review(s, ReviewRating.unfamiliar,
+          at: now.add(const Duration(minutes: 10)));
+      expect(s2.passed, isFalse);
+      expect(ReviewState.fromJson(s2.toJson())!.passed, isFalse);
+      final t = review(s2, ReviewRating.normal,
+          at: now.add(const Duration(minutes: 20)));
+      expect(t.passed, isTrue);
+      // 之後再答錯也仍算學過。
+      final u = review(t, ReviewRating.unfamiliar,
+          at: now.add(const Duration(days: 2)));
+      expect(u.passed, isTrue);
+      expect(ReviewState.fromJson(u.toJson())!.passed, isTrue);
+      expect(review(null, ReviewRating.familiar).passed, isTrue);
+    });
+
+    test('舊紀錄沒有 passed（或格式不對）：當作 true', () {
+      final old = <String, dynamic>{
+        'itemId': 'word:아이',
+        'repetitions': 0,
+        'intervalDays': 0,
+        'ease': 2.1,
+        'lapses': 1,
+        'dueAt': now.toUtc().toIso8601String(),
+        'lastReviewedAt': now.toUtc().toIso8601String(),
+      };
+      expect(ReviewState.fromJson(old)!.passed, isTrue);
+      expect(
+          ReviewState.fromJson(<String, dynamic>{...old, 'passed': 'yes'})!
+              .passed,
+          isTrue);
+      expect(
+          ReviewState.fromJson(<String, dynamic>{...old, 'passed': false})!
+              .passed,
+          isFalse);
+    });
+
     test('格式錯誤的 JSON 回傳 null，不會丟例外', () {
       expect(ReviewState.fromJson(<String, dynamic>{'itemId': 1}), isNull);
       expect(ReviewState.fromJson(<String, dynamic>{}), isNull);

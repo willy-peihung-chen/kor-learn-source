@@ -47,7 +47,8 @@ class AppState extends ChangeNotifier {
 
   // ---- 單字複習的額度（全 App 共用；單字頁與主題頁都從這裡算） ----
 
-  /// 每天的新單字數（第一次評分的那天算一個）。
+  /// 每天的新單字數（第一次評分的那天算一個，不分評什麼；
+  /// 和「已學」的算法不同，見 [isLearnedWord]）。
   static const int newWordsPerDay = 10;
 
   /// 按「今天再多學」一次增加的新單字數。
@@ -273,16 +274,21 @@ class AppState extends ChangeNotifier {
   int get newWordCount =>
       ReviewQueue.newIds(itemIds: _wordIds, states: _data.reviews).length;
 
+  /// 這個字還沒評過（韓文→中文）。排程用：評過「不熟悉」的字就不再是新字，
+  /// 會照排程重做，不會又被當成新單字排進來。
   bool isNewWord(String wordId) => !_data.reviews.containsKey(wordId);
+
+  /// 這個字算「已學」：韓文→中文評過「普通」或「熟悉」（之後答錯也仍算）。
+  /// 只評過「不熟悉」的字不算；每日新單字額度不看這個（仍是第一次評分就算）。
+  bool isLearnedWord(String wordId) => _data.reviews[wordId]?.passed ?? false;
 
   /// 這張卡（[CardId]）這個方向還沒評過。
   bool isNewCard(String cardId) => CardId.isReverse(cardId)
       ? !_data.reverseReviews.containsKey(CardId.wordIdOf(cardId))
       : isNewWord(cardId);
 
-  /// 已經評估過（複習過）的單字 id。
-  List<String> get learnedWordIds =>
-      _wordIds.where((id) => _data.reviews.containsKey(id)).toList();
+  /// 已學的單字 id（見 [isLearnedWord]）。
+  List<String> get learnedWordIds => _wordIds.where(isLearnedWord).toList();
 
   int get learnedWordCount => learnedWordIds.length;
 
@@ -308,10 +314,10 @@ class AppState extends ChangeNotifier {
     return ids;
   }
 
-  /// 某主題已評估過的單字數與總數。
+  /// 某主題已學（見 [isLearnedWord]）的單字數與總數。
   ({int learned, int total}) topicProgress(String topicId) {
     final ids = _wordIdsOf(topicId);
-    final learned = ids.where((id) => _data.reviews.containsKey(id)).length;
+    final learned = ids.where(isLearnedWord).length;
     return (learned: learned, total: ids.length);
   }
 
@@ -411,8 +417,11 @@ class AppState extends ChangeNotifier {
 
   // ---- 統計（全部由實際紀錄計算） ----
 
-  /// 已學習項目數：課程中看過的卡片 + 已評估過的單字卡。
-  int get learnedCount => _data.learnedItems.length + _data.reviews.length;
+  /// 已學習項目數：課程中看過的卡片 + 已學的單字（見 [isLearnedWord]；
+  /// 只算韓文→中文，紀錄裡已不在教材中的字也照算，和原本一樣）。
+  int get learnedCount =>
+      _data.learnedItems.length +
+      _data.reviews.values.where((r) => r.passed).length;
 
   double? get recentAccuracy => ProgressStats.recentAccuracy(_data.attempts);
 

@@ -20,7 +20,7 @@ String newWordStatus(AppState state) {
   }
   final left = state.newWordsLeftToday;
   if (left == 0) {
-    return '今天的新單字已學完';
+    return '今天的新單字額度已用完';
   }
   return '今天還可以學 $left 個新單字';
 }
@@ -479,7 +479,7 @@ class _ReviewSessionPageState extends State<ReviewSessionPage> {
         '全部單字到期的卡有 ${state.dueCount} 張（超過 ${AppState.backlogPauseThreshold} 張），'
             '先暫停新單字，複習做完一些再學新字。'
       else if (unseenLeft > 0 && state.newWordsLeftToday == 0)
-        '今天的 ${state.newWordsQuotaToday} 個新單字已經學完'
+        '今天的 ${state.newWordsQuotaToday} 個新單字額度已經用完'
             '（每天 ${AppState.newWordsPerDay} 個，單字頁和各主題共用）。',
       if (unlockLeft > 0 &&
           !state.newWordsPaused &&

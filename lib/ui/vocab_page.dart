@@ -239,7 +239,7 @@ class TopicWordsPage extends StatelessWidget {
                     onTap: () => speakText(context, word.hangul),
                     child: _WordRow(
                       word: word,
-                      learned: !state.isNewWord(word.id),
+                      learned: state.isLearnedWord(word.id),
                     ),
                   ),
                 ),

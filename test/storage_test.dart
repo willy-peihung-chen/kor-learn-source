@@ -450,6 +450,71 @@ void main() {
     });
   });
 
+  group('已學 N 個（評過普通或熟悉才算）', () {
+    test('新字只評「不熟悉」不算已學，但仍佔今天的新字額度；評普通後才算', () async {
+      var clock = now;
+      final repo = await newRepository();
+      final state = AppState(repository: repo, clock: () => clock);
+      final topic = Catalog.topicById('numbers')!;
+      final w = topic.words.first.id;
+      final baseCount = state.learnedCount;
+
+      state.rateWord(w, ReviewRating.unfamiliar);
+      expect(state.isNewWord(w), isFalse);
+      expect(state.isLearnedWord(w), isFalse);
+      expect(state.learnedWordCount, 0);
+      expect(state.learnedWordIds, isEmpty);
+      expect(state.topicProgress(topic.id).learned, 0);
+      expect(state.learnedCount, baseCount);
+      expect(state.newWordsLearnedToday, 1);
+      // 評過的字不會又被當成新單字排進來。
+      expect(state.newWordIdsInOrder(), isNot(contains(w)));
+      await state.flush();
+
+      // 重新啟動後仍不算已學。
+      final restarted =
+          await AppState.load(await newRepository(), clock: () => clock);
+      expect(restarted.isLearnedWord(w), isFalse);
+      expect(restarted.learnedWordCount, 0);
+
+      clock = now.add(const Duration(minutes: 10));
+      restarted.rateWord(w, ReviewRating.normal);
+      expect(restarted.isLearnedWord(w), isTrue);
+      expect(restarted.learnedWordCount, 1);
+      expect(restarted.topicProgress(topic.id).learned, 1);
+      expect(restarted.learnedCount, baseCount + 1);
+      expect(restarted.newWordsLearnedToday, 1);
+
+      // 之後再答錯仍算已學。
+      clock = now.add(const Duration(days: 2));
+      restarted.rateWord(w, ReviewRating.unfamiliar);
+      expect(restarted.isLearnedWord(w), isTrue);
+      expect(restarted.learnedWordCount, 1);
+      await restarted.flush();
+    });
+
+    test('只練中文→韓文方向不影響「已學」（只看韓文→中文）', () async {
+      final repo = await newRepository();
+      final w = Catalog.words.first.id;
+      final state = AppState(
+        repository: repo,
+        data: ProgressData(reviews: <String, ReviewState>{
+          w: Srs.review(
+            itemId: w,
+            rating: ReviewRating.unfamiliar,
+            now: now.subtract(const Duration(days: 3)),
+          ),
+        }),
+        clock: () => now,
+      );
+      expect(state.isLearnedWord(w), isFalse);
+      state.rateCard(CardId.reverse(w), ReviewRating.familiar);
+      expect(state.isLearnedWord(w), isFalse);
+      expect(state.learnedWordCount, 0);
+      await state.flush();
+    });
+  });
+
   group('難記的字', () {
     test('答「不熟悉」累計 4 次（各隔開一段時間）才算難記；同一輪重做不累計', () async {
       var clock = now;

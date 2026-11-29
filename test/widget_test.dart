@@ -44,6 +44,7 @@ Future<AppState> _pumpApp(
   Size size, {
   SpeechService? speech,
   ProgressData? data,
+  DateTime Function()? clock,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -52,7 +53,7 @@ Future<AppState> _pumpApp(
   final state = AppState(
     repository: MemoryProgressRepository(),
     data: data,
-    clock: () => DateTime(2026, 10, 29, 12),
+    clock: clock ?? (() => DateTime(2026, 10, 29, 12)),
   );
   await tester.pumpWidget(
     HangulApp(
@@ -71,6 +72,19 @@ Future<void> _openTab(WidgetTester tester, Size size, String label) async {
   await tester.tap(
     find.descendant(of: navigation, matching: find.text(label)),
   );
+  await tester.pumpAndSettle();
+}
+
+/// 複習畫面：翻開目前這張，評 [rating]（按鈕可能在畫面外，先捲到看得見）。
+Future<void> _revealAndRate(WidgetTester tester, String rating) async {
+  final reveal = find.text('顯示意思');
+  await tester.ensureVisible(reveal);
+  await tester.tap(reveal);
+  await tester.pumpAndSettle();
+  // 用按鈕找，不用純文字：單字意思剛好是「普通」之類時才不會找到兩個。
+  final button = find.widgetWithText(FilledButton, rating);
+  await tester.ensureVisible(button);
+  await tester.tap(button);
   await tester.pumpAndSettle();
 }
 
@@ -297,7 +311,7 @@ void main() {
         findsOneWidget);
     expect(find.textContaining('還有 1 張剛答錯的卡在等'), findsOneWidget);
     expect(find.textContaining('是這一輪的最後一張'), findsNothing);
-    expect(find.textContaining('今天的 ${AppState.newWordsPerDay} 個新單字已經學完'),
+    expect(find.textContaining('今天的 ${AppState.newWordsPerDay} 個新單字額度已經用完'),
         findsOneWidget);
     expect(state.newWordsLeftToday, 0);
 
@@ -319,6 +333,129 @@ void main() {
         AppState.newWordsPerDay + AppState.extraNewWordsStep);
     expect(find.textContaining('第 1 / ${AppState.extraNewWordsStep} 張'),
         findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('已學 N 個：只評過「不熟悉」的字不算，評過普通或熟悉的才算', (tester) async {
+    const size = Size(360, 740);
+    final now = DateTime(2026, 10, 29, 12);
+    final failed = Catalog.words[0].id;
+    final passed = Catalog.words[1].id;
+    final data = ProgressData(reviews: <String, ReviewState>{
+      failed: Srs.review(
+          itemId: failed, rating: ReviewRating.unfamiliar, now: now),
+      passed:
+          Srs.review(itemId: passed, rating: ReviewRating.normal, now: now),
+    });
+    final state = await _pumpApp(tester, size, data: data);
+    expect(state.learnedWordIds, <String>[passed]);
+    await _openTab(tester, size, '單字');
+    expect(find.textContaining('已學 1 / ${Catalog.words.length} 個'),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('結束畫面停超過 10 分鐘才按「現在繼續練」：卡已到期，改組新的一輪照樣練到', (tester) async {
+    const size = Size(360, 740);
+    var clock = DateTime(2026, 10, 29, 12);
+    final state = await _pumpApp(tester, size, clock: () => clock);
+    final queue = state.buildReviewQueue();
+    expect(queue.length, AppState.newWordsPerDay);
+    await _openReview(tester, size);
+
+    for (var i = 0; i < queue.length; i++) {
+      await _revealAndRate(tester, i == queue.length - 1 ? '不熟悉' : '普通');
+    }
+    expect(find.textContaining('還有 1 張剛答錯的卡在等'), findsOneWidget);
+    expect(find.text('現在繼續練'), findsOneWidget);
+    expect(find.text('再來一輪'), findsNothing);
+
+    // 停在結束畫面 11 分鐘（畫面不會自己更新，按鈕還在），那張卡已經到期。
+    clock = clock.add(const Duration(minutes: 11));
+    expect(state.relearningCardIds(), isEmpty);
+    expect(state.buildReviewQueue(), <String>[queue.last]);
+
+    await tester.ensureVisible(find.text('現在繼續練'));
+    await tester.tap(find.text('現在繼續練'));
+    await tester.pumpAndSettle();
+    // 照到期卡組一輪：只有那一張，標成一般複習。
+    expect(find.textContaining('第 1 / 1 張・複習'), findsOneWidget);
+    expect(find.text(Catalog.wordById(queue.last)!.hangul), findsOneWidget);
+
+    await _revealAndRate(tester, '普通');
+    expect(find.textContaining('本輪完成，共複習 1 個單字'), findsOneWidget);
+    expect(find.text('現在繼續練'), findsNothing);
+    expect(find.text('再來一輪'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('結束畫面同時有「再來一輪」與「現在繼續練」：兩個都能用', (tester) async {
+    const size = Size(360, 740);
+    final now = DateTime(2026, 10, 29, 12);
+    final ids = Catalog.words.map((w) => w.id).toList();
+    final dueTotal = AppState.dueCardsPerRound + 1;
+    final data = ProgressData(reviews: <String, ReviewState>{
+      // 比一輪上限多一張的到期卡。
+      for (final id in ids.take(dueTotal))
+        id: ReviewState(
+          itemId: id,
+          repetitions: 1,
+          intervalDays: 1,
+          ease: 2.3,
+          lapses: 0,
+          dueAt: now.subtract(const Duration(days: 1)),
+          lastReviewedAt: now.subtract(const Duration(days: 2)),
+          firstReviewedAt: now.subtract(const Duration(days: 2)),
+        ),
+      // 今天已經學了 10 個新字（額度用完），還沒到期，也還不能開啟中文→韓文卡。
+      for (final id in ids.skip(dueTotal).take(AppState.newWordsPerDay))
+        id: ReviewState(
+          itemId: id,
+          repetitions: 1,
+          intervalDays: 1,
+          ease: 2.3,
+          lapses: 0,
+          dueAt: now.add(const Duration(days: 1)),
+          lastReviewedAt: now.subtract(const Duration(hours: 1)),
+          firstReviewedAt: now.subtract(const Duration(hours: 1)),
+        ),
+    });
+    final state = await _pumpApp(tester, size, data: data);
+    expect(state.newWordsLeftToday, 0);
+    expect(state.dueCount, dueTotal);
+    final queue = state.buildReviewQueue();
+    expect(queue.length, AppState.dueCardsPerRound);
+    await _openReview(tester, size);
+
+    for (var i = 0; i < queue.length; i++) {
+      await _revealAndRate(tester, i == queue.length - 1 ? '不熟悉' : '普通');
+    }
+    final leftover = state.buildReviewQueue();
+    expect(leftover.length, 1);
+    expect(leftover, isNot(contains(queue.last)));
+    expect(find.textContaining('還有 1 張到期，按「再來一輪」繼續'), findsOneWidget);
+    expect(find.textContaining('還有 1 張剛答錯的卡在等'), findsOneWidget);
+    expect(find.text('再來一輪'), findsOneWidget);
+    expect(find.text('現在繼續練'), findsOneWidget);
+
+    // 先按「再來一輪」：只出剩下的那張到期卡，剛答錯的卡還在等，不會混進來。
+    await tester.ensureVisible(find.text('再來一輪'));
+    await tester.tap(find.text('再來一輪'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('第 1 / 1 張・複習'), findsOneWidget);
+    expect(find.text(Catalog.wordById(leftover.single)!.hangul), findsOneWidget);
+    await _revealAndRate(tester, '普通');
+
+    // 到期卡做完：只剩「現在繼續練」。
+    expect(find.text('再來一輪'), findsNothing);
+    expect(find.text('現在繼續練'), findsOneWidget);
+    await tester.ensureVisible(find.text('現在繼續練'));
+    await tester.tap(find.text('現在繼續練'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('第 1 / 1 張'), findsOneWidget);
+    expect(find.text(Catalog.wordById(queue.last)!.hangul), findsOneWidget);
+    await _revealAndRate(tester, '普通');
+    expect(find.text('現在繼續練'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

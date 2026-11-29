@@ -65,9 +65,9 @@ class _QuizHomePageState extends State<QuizHomePage> {
               const SizedBox(height: 4),
               Text(
                 canMix
-                    ? '從你已經複習過的單字，以及在基礎文法課、單元學習學過的文法中隨機抽 10 題。'
-                        '（已複習單字 ${state.learnedWordCount} 個）'
-                    : '先複習幾個單字，或學完一課基礎文法／一個單元，就可以開始混合測驗。',
+                    ? '從你已經學過的單字（複習時評過「普通」或「熟悉」），以及在基礎文法課、單元學習學過的文法中隨機抽 10 題。'
+                        '（已學單字 ${state.learnedWordCount} 個）'
+                    : '先在單字複習中把幾個字評為「普通」或「熟悉」，或學完一課基礎文法／一個單元，就可以開始混合測驗。',
                 style: theme.textTheme.bodyMedium?.copyWith(color: muted),
               ),
               const SizedBox(height: 16),

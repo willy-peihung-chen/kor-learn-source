@@ -23,6 +23,9 @@ class ReviewState {
     required this.dueAt,
     required this.lastReviewedAt,
     this.firstReviewedAt,
+    // 預設 true 只是為了舊紀錄與測試；Srs.review 與 fromJson 都會明確給值，
+    // 之後若有程式自己組 ReviewState（例如資料轉換），要記得帶上正確的 passed。
+    this.passed = true,
   });
 
   final String itemId;
@@ -45,6 +48,11 @@ class ReviewState {
   /// 第一次評這張卡的時間（算「今天學了幾個新字」用）。
   /// 加這個欄位之前的舊紀錄沒有這項，讀回來是 null（當作以前學的，不算今天）。
   final DateTime? firstReviewedAt;
+
+  /// 曾經評過「普通」或「熟悉」（算「已學 N 個」用；之後再答錯也不會變回 false）。
+  /// 只評過「不熟悉」的新卡是 false。
+  /// 加這個欄位之前的舊紀錄沒有這項，讀回來當作 true（維持原本「已學」的算法）。
+  final bool passed;
 
   /// 實際可以複習的時間。
   ///
@@ -78,12 +86,14 @@ class ReviewState {
         'lastReviewedAt': encodeTime(lastReviewedAt),
         if (firstReviewedAt != null)
           'firstReviewedAt': encodeTime(firstReviewedAt!),
+        'passed': passed,
       };
 
   /// 資料格式不符時回傳 null，由呼叫端略過這筆紀錄。
   static ReviewState? fromJson(Map<String, dynamic> json) {
     try {
       final first = json['firstReviewedAt'];
+      final passed = json['passed'];
       return ReviewState(
         itemId: json['itemId'] as String,
         repetitions: (json['repetitions'] as num).toInt(),
@@ -94,6 +104,8 @@ class ReviewState {
         lastReviewedAt: decodeTime(json['lastReviewedAt'] as String),
         // 舊紀錄沒有這欄；格式不對時也當作沒有，不影響其他欄位。
         firstReviewedAt: first is String ? _tryDecode(first) : null,
+        // 舊紀錄沒有這欄（或格式不對）：當作已學過，不讓已學數突然變少。
+        passed: passed is bool ? passed : true,
       );
     } catch (_) {
       return null;
@@ -142,6 +154,9 @@ class Srs {
     // 第一次評：記下現在；之後沿用（舊紀錄沒有時維持 null，不會被算成今天的新字）。
     final firstReviewedAt =
         previous == null ? now : previous.firstReviewedAt;
+    // 曾經評過普通／熟悉就一直算已學；這次評普通／熟悉也算。
+    final passed =
+        rating != ReviewRating.unfamiliar || (previous?.passed ?? false);
     // 上一次評的是「不熟悉」（次數歸零），而且在 [recentWindow] 內。
     final recentlyFailed = previous != null &&
         previous.repetitions == 0 &&
@@ -159,6 +174,7 @@ class Srs {
           dueAt: now.add(relearnDelay),
           lastReviewedAt: now,
           firstReviewedAt: firstReviewedAt,
+          passed: passed,
         );
       case ReviewRating.normal:
         final grown = _nextInterval(
@@ -178,6 +194,7 @@ class Srs {
           dueAt: now.add(Duration(days: days)),
           lastReviewedAt: now,
           firstReviewedAt: firstReviewedAt,
+          passed: passed,
         );
       case ReviewRating.familiar:
         final grown = _nextInterval(
@@ -197,6 +214,7 @@ class Srs {
           dueAt: now.add(Duration(days: days)),
           lastReviewedAt: now,
           firstReviewedAt: firstReviewedAt,
+          passed: passed,
         );
     }
   }

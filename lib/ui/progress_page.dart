@@ -73,7 +73,7 @@ class ProgressPage extends StatelessWidget {
             StatTile(
               label: '今天的新單字',
               value: '${state.newWordsLearnedToday} / ${state.newWordsQuotaToday}',
-              caption: state.newWordsPaused ? '到期卡太多，暫停中' : '已學 / 今天額度',
+              caption: state.newWordsPaused ? '到期卡太多，暫停中' : '已開始學 / 今天額度',
             ),
             StatTile(
               label: '最近測驗正確率',
@@ -168,7 +168,7 @@ class ProgressPage extends StatelessWidget {
               Text('單字主題進度', style: theme.textTheme.titleMedium),
               const SizedBox(height: 4),
               Text(
-                '「已學」指在單字複習中評估過的單字。',
+                '「已學」指在單字複習（韓文→中文）中評過「普通」或「熟悉」的單字。',
                 style: theme.textTheme.bodySmall?.copyWith(color: muted),
               ),
               const SizedBox(height: 8),
