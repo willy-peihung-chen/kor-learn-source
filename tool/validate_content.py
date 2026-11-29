@@ -668,7 +668,17 @@ def answer_leaks(w: Word) -> bool:
     做法和 test/vocab_grammar_test.dart 相同：兩邊都先去掉空格再比對（韓文是空的時也一樣算錯）。"""
     answer = w.hangul.replace(' ', '')
     front = f'{w.meaning} {w.example_zh}'.replace(' ', '')
-    return answer in front
+    if answer in front:
+        return True
+    # 動詞、形容詞的活用形也算外露（例：대하다 的意思寫「-에 대해」）。
+    # 取語幹（去掉 다）；語幹兩個字以上時比對去掉最後一字的部分（대하 → 대、관련하 → 관련）。
+    if answer.endswith('다') and len(answer) >= 2:
+        stem = answer[:-1]
+        prefix = stem if len(stem) == 1 else stem[:-1]
+        for run in re.findall(r'[가-힣]+', f'{w.meaning} {w.example_zh}'):
+            if run.startswith(prefix):
+                return True
+    return False
 
 
 def check_words(words: list[Word], report: Report) -> None:

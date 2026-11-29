@@ -38,5 +38,37 @@ class WordIdMigrations {
   WordIdMigrations._();
 
   /// 舊 id → 新 id。目前沒有需要轉換的字，所以是空的。
-  static const Map<String, String> renames = <String, String>{};
+  static const Map<String, String> renames = <String, String>{
+    // 2026-11-29 第 10 批：新增同形異義字，現有卡加上 sense。
+    'word:고르다': 'word:고르다#選',
+    'word:고장': 'word:고장#故',
+    'word:그럼': 'word:그럼#那',
+    'word:끼다': 'word:끼다#戴',
+    'word:네': 'word:네#是',
+    'word:높이': 'word:높이#度',
+    'word:대': 'word:대#臺',
+    'word:등': 'word:등#背',
+    'word:만': 'word:만#萬',
+    'word:맞다': 'word:맞다#對',
+    'word:못하다': 'word:못하다#能',
+    'word:묻다': 'word:묻다#問',
+    'word:바르다': 'word:바르다#塗',
+    'word:별': 'word:별#星',
+    'word:부르다': 'word:부르다#叫',
+    'word:살': 'word:살#歲',
+    'word:술': 'word:술#酒',
+    'word:쉬다': 'word:쉬다#休',
+    'word:시': 'word:시#時',
+    'word:싸다': 'word:싸다#廉',
+    'word:씨': 'word:씨#氏',
+    'word:약': 'word:약#藥',
+    'word:어리다': 'word:어리다#幼',
+    'word:유학': 'word:유학#留',
+    'word:인사': 'word:인사#事',
+    'word:장': 'word:장#張',
+    'word:적다': 'word:적다#少',
+    'word:크다': 'word:크다#大',
+    'word:팬': 'word:팬#迷',
+    'word:해': 'word:해#日',
+  };
 }

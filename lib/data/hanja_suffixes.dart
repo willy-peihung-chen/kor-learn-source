@@ -33,10 +33,10 @@ const List<HanjaSuffix> hanjaSuffixes = <HanjaSuffix>[
   HanjaSuffix('점', '店', '店'),
   HanjaSuffix('장', '場', '場地、場所', exclude: <String>{'당장', '직장'}),
   HanjaSuffix('소', '所', '場所', exclude: <String>{'주소'}),
-  HanjaSuffix('원', '院', '機構（院）'),
+  HanjaSuffix('원', '院', '機構（院）', exclude: <String>{'입원'}),
   HanjaSuffix('원', '園', '園'),
   // 人
-  HanjaSuffix('원', '員', '人員'),
+  HanjaSuffix('원', '員', '人員', exclude: <String>{'인원'}),
   HanjaSuffix('사', '師', '有專業技術的人'),
   HanjaSuffix('자', '者', '…的人'),
   HanjaSuffix(
@@ -48,7 +48,7 @@ const List<HanjaSuffix> hanjaSuffixes = <HanjaSuffix>[
   HanjaSuffix('장', '長', '負責人'),
   // 東西
   HanjaSuffix('어', '語', '語言', exclude: <String>{'단어'}),
-  HanjaSuffix('기', '機', '機器'),
+  HanjaSuffix('기', '機', '機器', exclude: <String>{'동기'}),
   HanjaSuffix('복', '服', '衣服'),
   HanjaSuffix('증', '證', '證明用的單據；憑證'),
 ];

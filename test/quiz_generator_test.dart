@@ -479,13 +479,21 @@ void main() {
         <String>['한참', '오랫동안'],
         <String>['달', '개월'],
       ];
+      // 同形異義詞有多個意思（例：묻다「問」「沾」），任一組意思重疊即可。
       for (final pair in pairs) {
-        final a = Catalog.words.firstWhere((w) => w.hangul == pair[0]);
-        final b = Catalog.words.firstWhere((w) => w.hangul == pair[1]);
+        final aSenses = Catalog.words.where((w) => w.hangul == pair[0]).toList();
+        final bSenses = Catalog.words.where((w) => w.hangul == pair[1]).toList();
+        expect(aSenses, isNotEmpty, reason: pair[0]);
+        expect(bSenses, isNotEmpty, reason: pair[1]);
+        final overlap = <String>{
+          for (final a in aSenses)
+            for (final b in bSenses)
+              ...tokens(a.meaning).intersection(tokens(b.meaning)),
+        };
         expect(
-          tokens(a.meaning).intersection(tokens(b.meaning)),
+          overlap,
           isNotEmpty,
-          reason: '${pair[0]}（${a.meaning}）與 ${pair[1]}（${b.meaning}）',
+          reason: '${pair[0]} 與 ${pair[1]} 沒有任何意思重疊',
         );
       }
     });
