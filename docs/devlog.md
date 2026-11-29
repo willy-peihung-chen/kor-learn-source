@@ -985,3 +985,22 @@
   - 測試：`test/srs_test.dart` +2（passed 規則、舊紀錄）、`test/storage_test.dart` +2（只評不熟悉不算已學但佔額度、重啟後保留；中文→韓文不影響已學）、`test/widget_test.dart` +3（停在結束頁超過 10 分鐘才按「現在繼續練」；「再來一輪」與「現在繼續練」同時出現；單字頁「已學 1 / N 個」），並改 1 處斷言文字（額度已經用完）、`_pumpApp` 可傳時鐘、新增 `_revealAndRate`。
 - 審查（Opus，指定模型）：第一輪無必改；採用：額度提示改字、預設值註解、`_pumpApp` 加括號、docs 段落調整、補「已學」widget 測試；另依它的提醒查了完整專案，發現混合測驗也用 `learnedWordIds`，一併改說明。第二輪無必改；採用：評分按鈕用 `find.widgetWithText(FilledButton, …)`（避免單字意思剛好是「普通」時找到兩個）、混合測驗開始條件文字、進度頁兩處文字。
 - 驗證：log（11/29 15:38～15:39，晚於寫回 15:35）：analyze No issues found、test 236 項全部通過（原 229 項＋7）。**尚未驗證**：手機實測（已學數、勾勾、混合測驗說明的實際畫面）；尚未部署。
+
+### 2026-11-29 傍晚：偵測工具加「答案外露」檢查；單字 id 改名時的紀錄轉換機制
+
+- 你的要求：交接包第 3 節之後的待辦，第 1 項（validate 加檢查）、第 4 項（同形詞 id 轉換）、第 3 項（單元 40 以後）都可以做。這節是前兩項；單元 40 以後另開一批。
+- 決定：
+  - 檢查規則與 `test/vocab_grammar_test.dart` 完全一致（兩邊都去掉空格後，意思與例句翻譯合併比對，含該字韓文就是錯誤）。
+  - 轉換機制先做成「空的對照表」：目前沒有字需要改 id，所以不動現有紀錄、不改存檔格式；之後要給現有字加 sense 時，在 `WordIdMigrations.renames` 補一筆「舊 id → 新 id」。轉換只在讀檔時做，涵蓋複習、中文→韓文、測驗紀錄；`learnedItems` 存課程卡片 id，不轉換。
+  - 新舊 id 同時存在時保留新 id 那筆（成因：手機快取的舊版網頁把舊 id 當新字重評後寫回）。
+  - 防呆：新增「已上線單字 id 清單」`test/fixtures/shipped_word_ids.txt`（1,994 筆，`tool/gen_shipped_word_ids.py` 產生、只增不減）與一則測試，忘了補對照表時 test 會失敗。
+- 改了什麼：
+  - `tool/validate_content.py`（`answer_leaks`、`check_words` 一條 ERROR）、`tool/validate_selftest.py`（答案外露的漏抓／誤報／現有單字庫）、`tool/gen_shipped_word_ids.py`（新）。
+  - `lib/storage/word_id_migrations.dart`（新，含操作順序說明）、`lib/storage/progress_data.dart`（`fromJson` 可帶對照表；`QuizAttempt.withItemId`）、`lib/logic/srs.dart`（`ReviewState.withItemId`）。
+  - `test/storage_test.dart` +5（對照表檢查、兩個方向與測驗紀錄轉換並保留全部欄位、重複載入不變、新舊 id 並存、已上線 id 清單）、`test/fixtures/shipped_word_ids.txt`（新）。
+- 審查（Opus，指定模型）：
+  - 第 1 項第一輪無必改；採用：空字串與 Dart 一致、補反方向自我測試、說明補規則。
+  - 第 4 項第一輪必改 2 項，已修：時間比較在台灣時區會失敗（改比對 toJson）；新舊 id 並存時的保留規則（見上）。採用：已上線 id 清單與測試、說明補充（新 id 對到現有意思、要一起改的教材、舊版網頁風險、刪字與連續改名）。
+  - 第二輪（兩項一起）必改 1 項，已修：說明裡的例子與現有資料不符（배 已有 梨／腹／船 三個 sense，sense 慣例是單一漢字）。採用：重複 id 的處理與原行為一致、對照表值不可重複的測試、gen 腳本改在部署前跑等 6 處文字。第二輪之後的修改只有文字與一處與原行為等價的調整，沒有再送第三輪。
+- 驗證：沙箱有 Python：validate 0 錯誤（警告 2 個是沙箱缺詞表檔）、自我測試 0 漏抓 0 誤報、現有 1,994 字沒有答案外露、`gen_shipped_word_ids.py` 重跑結果不變。**尚未驗證**：電腦上的 validate／selftest／analyze／test（沙箱沒有 flutter，Dart 部分只有審查員推演）。
+- 還沒確認：交接包「統一 어울리다／약속 的用語」沒寫是哪裡不一致，尚未處理，等你說明。

@@ -8,7 +8,9 @@
 
 只用 Python 標準函式庫，不需要安裝任何套件，也不需要 Flutter。
 它檢查的是「看得出規則的錯誤」：結構、語氣、助詞與收尾音、數字系統、常見拼寫與空格、
-簡體字、單字範圍等。它無法判斷句子自不自然；那部分仍需要人工或母語者查核。
+簡體字、單字範圍等；
+也檢查中翻韓卡翻面前的中文（意思、例句翻譯）不含該字的韓文（與 test/vocab_grammar_test.dart 同規則）。
+它無法判斷句子自不自然；那部分仍需要人工或母語者查核。
 """
 
 from __future__ import annotations
@@ -661,6 +663,14 @@ def check_units(units: list[Unit], words: list[Word], grammar: list[GPoint], rep
                         report.warn(f'{u.id} {c.id}', f'單字卡的詞不在單字庫：{it.display}')
 
 
+def answer_leaks(w: Word) -> bool:
+    """中翻韓卡翻面前會顯示 meaning 與 exampleMeaning；裡面不能含這個字的韓文（等於直接寫出答案）。
+    做法和 test/vocab_grammar_test.dart 相同：兩邊都先去掉空格再比對（韓文是空的時也一樣算錯）。"""
+    answer = w.hangul.replace(' ', '')
+    front = f'{w.meaning} {w.example_zh}'.replace(' ', '')
+    return answer in front
+
+
 def check_words(words: list[Word], report: Report) -> None:
     ids = [w.id for w in words]
     for wid in {i for i in ids if ids.count(i) > 1}:
@@ -669,6 +679,8 @@ def check_words(words: list[Word], report: Report) -> None:
     for w in words:
         where = f'單字 {w.hangul}（{w.file}）'
         lint_chinese(w.meaning + w.example_zh, where, report)
+        if answer_leaks(w):
+            report.error(where, f'中文意思或例句翻譯含有這個字的韓文（中翻韓卡會直接露出答案）：{w.meaning}｜{w.example_zh}')
         lint_korean(w.example, where, report, sentence=True)
         lint_particles(w.example, nouns, where, report)
         if not POLITE_END.search(last_clause(w.example)):

@@ -68,3 +68,13 @@ dart_good = ["const a = W('x', 'y', note: 'a, , b');", "const a = <W>[\n  W('x',
 dart_miss = [t for t in dart_bad if not _dart(t)]
 dart_fp = [t for t in dart_good if _dart(t)]
 print('Dart 結構 漏抓:', dart_miss); print('Dart 結構 誤報:', dart_fp)
+# 中翻韓卡翻面前的中文不能含這個字的韓文：含的要抓到、正常的不能誤報；現有單字庫不能有。
+def _w(h, m, ex_zh):
+    return v.Word(h, m, '예문이에요.', ex_zh, sense=None, file='x')
+leak_bad = [_w('사과', '사과（蘋果）', '我吃蘋果。'), _w('사과', '蘋果', '사과를 먹어요。'), _w('안녕히 가세요', '再見', '안녕히가세요是寫法錯誤。'), _w('물건', '물 건', '這個東西很貴。'), _w('', '空', '空')]
+leak_good = [_w('사과', '蘋果', '我吃蘋果。'), _w('가다', '去', '我去學校。'), _w('안녕하세요', '你好', '見面時的問候。')]
+leak_miss = [w.meaning for w in leak_bad if not v.answer_leaks(w)]
+leak_fp = [w.meaning for w in leak_good if v.answer_leaks(w)]
+print('答案外露 漏抓:', leak_miss); print('答案外露 誤報:', leak_fp)
+r = v.Report(); v.check_words(words, r)
+print('答案外露 現有單字庫:', [i.where for i in r.issues if '直接露出答案' in i.message])

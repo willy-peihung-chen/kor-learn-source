@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hangul_app/data/catalog.dart';
 import 'package:hangul_app/data/lessons.dart';
@@ -8,6 +11,7 @@ import 'package:hangul_app/logic/srs.dart';
 import 'package:hangul_app/state/app_state.dart';
 import 'package:hangul_app/storage/progress_data.dart';
 import 'package:hangul_app/storage/progress_repository.dart';
+import 'package:hangul_app/storage/word_id_migrations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -447,6 +451,131 @@ void main() {
       expect(recent.first.type, 'quiz');
       expect(recent.last.count, 2);
       await state.flush();
+    });
+  });
+
+  group('單字 id 改名時轉換學習紀錄', () {
+    const renames = <String, String>{'word:배': 'word:배#梨'};
+    final nowUtc = DateTime.utc(2026, 10, 29, 3);
+
+    ReviewState state(String id, ReviewRating rating, {DateTime? at}) =>
+        Srs.review(itemId: id, rating: rating, now: at ?? nowUtc);
+
+    Map<String, dynamic> progressJson({
+      List<ReviewState> reviews = const <ReviewState>[],
+      List<ReviewState> reverse = const <ReviewState>[],
+      List<QuizAttempt> attempts = const <QuizAttempt>[],
+    }) =>
+        <String, dynamic>{
+          'version': 1,
+          'reviews': reviews.map((r) => r.toJson()).toList(),
+          'reverseReviews': reverse.map((r) => r.toJson()).toList(),
+          'attempts': attempts.map((a) => a.toJson()).toList(),
+        };
+
+    test('預設的對照表：舊 id 已不在單字庫、新 id 在單字庫、沒有串接', () {
+      final ids = Catalog.words.map((w) => w.id).toSet();
+      for (final entry in WordIdMigrations.renames.entries) {
+        expect(ids.contains(entry.key), isFalse, reason: '舊 id 還在單字庫：${entry.key}');
+        expect(ids.contains(entry.value), isTrue, reason: '新 id 不在單字庫：${entry.value}');
+        expect(WordIdMigrations.renames.containsKey(entry.value), isFalse,
+            reason: '不可串接：${entry.value}');
+      }
+      // 不支援把兩個舊 id 合併成同一個新 id。
+      expect(WordIdMigrations.renames.values.toSet().length,
+          WordIdMigrations.renames.length);
+    });
+
+    test('兩個方向的複習紀錄與測驗紀錄都換成新 id，其他欄位原樣保留', () {
+      final old = state('word:배', ReviewRating.unfamiliar);
+      final other = state('word:사과', ReviewRating.familiar);
+      final attempt = QuizAttempt(
+        kind: QuizKind.wordMeaning,
+        itemId: 'word:배',
+        correct: false,
+        at: nowUtc,
+      );
+      final data = ProgressData.fromJson(
+        progressJson(
+          reviews: <ReviewState>[old, other],
+          reverse: <ReviewState>[state('word:배', ReviewRating.normal)],
+          attempts: <QuizAttempt>[attempt],
+        ),
+        wordIdRenames: renames,
+      );
+      expect(data.reviews.containsKey('word:배'), isFalse);
+      final moved = data.reviews['word:배#梨']!;
+      expect(moved.itemId, 'word:배#梨');
+      // 除了 id 以外所有欄位都原樣保留（之後 ReviewState 加欄位也會自動涵蓋）。
+      expect(moved.toJson()..remove('itemId'), old.toJson()..remove('itemId'));
+      expect(moved.passed, isFalse);
+      expect(data.reverseReviews.keys, <String>['word:배#梨']);
+      expect(data.attempts.single.itemId, 'word:배#梨');
+      expect(data.attempts.single.correct, isFalse);
+      // 沒有要改名的字不受影響。
+      expect(data.reviews['word:사과']!.itemId, 'word:사과');
+    });
+
+    test('轉換後存檔再讀：不再有舊 id，結果不變（重複載入沒有副作用）', () {
+      final first = ProgressData.fromJson(
+        progressJson(reviews: <ReviewState>[state('word:배', ReviewRating.normal)]),
+        wordIdRenames: renames,
+      );
+      final saved =
+          jsonDecode(jsonEncode(first.toJson())) as Map<String, dynamic>;
+      expect(jsonEncode(saved).contains('word:배"'), isFalse);
+      final second = ProgressData.fromJson(saved, wordIdRenames: renames);
+      expect(jsonEncode(second.toJson()), jsonEncode(first.toJson()));
+    });
+
+    test('新舊 id 的紀錄同時存在：保留新 id 那筆（舊版網頁事後寫回的重新開始紀錄不蓋掉歷史）', () {
+      // 新 id 那筆有完整歷史；舊 id 那筆是舊版網頁把它當成新字、較晚才評的。
+      final history = state('word:배#梨', ReviewRating.familiar);
+      final fresh = state('word:배', ReviewRating.unfamiliar,
+          at: nowUtc.add(const Duration(days: 1)));
+      for (final order in <List<ReviewState>>[
+        <ReviewState>[history, fresh],
+        <ReviewState>[fresh, history],
+      ]) {
+        final data = ProgressData.fromJson(
+          progressJson(reviews: order, reverse: order),
+          wordIdRenames: renames,
+        );
+        for (final map in <Map<String, ReviewState>>[
+          data.reviews,
+          data.reverseReviews,
+        ]) {
+          expect(map.keys, <String>['word:배#梨']);
+          expect(map['word:배#梨']!.toJson(), history.toJson());
+        }
+      }
+    });
+
+    test('單字庫裡曾經上線的單字 id，現在還在單字庫、或有寫進對照表', () {
+      // test/fixtures/shipped_word_ids.txt 是「已經上線過的單字 id」清單，
+      // 用 python tool/gen_shipped_word_ids.py 更新（只會增加）。給現有的字加 sense、
+      // 改韓文寫法或刪字，都會讓舊 id 消失、使用者的進度找不到字；
+      // 這裡會抓到，要先在 WordIdMigrations.renames 補一筆「舊 id → 新 id」。
+      final shipped = File('test/fixtures/shipped_word_ids.txt')
+          .readAsLinesSync()
+          .where((l) => l.trim().isNotEmpty)
+          .toList();
+      expect(shipped.length, greaterThanOrEqualTo(1000));
+      final current = Catalog.words.map((w) => w.id).toSet();
+      final missing = <String>[
+        for (final id in shipped)
+          if (!current.contains(id) &&
+              !WordIdMigrations.renames.containsKey(id))
+            id,
+      ];
+      expect(missing, isEmpty,
+          reason: '這些單字 id 不見了，也沒有寫進 WordIdMigrations.renames');
+    });
+
+    test('沒有對照表（預設是空的）：紀錄完全不變', () {
+      final r = state('word:배', ReviewRating.normal);
+      final data = ProgressData.fromJson(progressJson(reviews: <ReviewState>[r]));
+      expect(data.reviews.keys, <String>['word:배']);
     });
   });
 

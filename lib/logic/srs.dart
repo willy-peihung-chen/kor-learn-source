@@ -54,6 +54,20 @@ class ReviewState {
   /// 加這個欄位之前的舊紀錄沒有這項，讀回來當作 true（維持原本「已學」的算法）。
   final bool passed;
 
+  /// 只換單字 id、其他欄位原樣保留（單字 id 改名時轉換學習紀錄用，見 WordIdMigrations）。
+  /// 之後新增欄位時，這裡要一併帶上，否則轉換後的紀錄會掉資料。
+  ReviewState withItemId(String newItemId) => ReviewState(
+        itemId: newItemId,
+        repetitions: repetitions,
+        intervalDays: intervalDays,
+        ease: ease,
+        lapses: lapses,
+        dueAt: dueAt,
+        lastReviewedAt: lastReviewedAt,
+        firstReviewedAt: firstReviewedAt,
+        passed: passed,
+      );
+
   /// 實際可以複習的時間。
   ///
   /// 間隔 1 天以上的卡，從到期那天的 0 點（本機時間）起就算到期，不必等到幾點幾分

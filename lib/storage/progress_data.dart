@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../data/quiz_types.dart';
 import '../logic/srs.dart';
 import '../util/time_codec.dart';
+import 'word_id_migrations.dart';
 
 /// 單題作答紀錄。錯題本與「錯誤較多的項目」都由這份紀錄推算。
 class QuizAttempt {
@@ -19,6 +20,16 @@ class QuizAttempt {
   final DateTime at;
 
   String get key => '${kind.name}|$itemId';
+
+  /// 只換單字 id（見 WordIdMigrations）；id 沒變時回傳自己。
+  QuizAttempt withItemId(String newItemId) => newItemId == itemId
+      ? this
+      : QuizAttempt(
+          kind: kind,
+          itemId: newItemId,
+          correct: correct,
+          at: at,
+        );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'kind': kind.name,
@@ -169,7 +180,14 @@ class ProgressData {
         },
       };
 
-  factory ProgressData.fromJson(Map<String, dynamic> json) {
+  /// [wordIdRenames] 是單字 id 的「舊 → 新」對照（預設用 [WordIdMigrations.renames]），
+  /// 讀進來時一併把紀錄裡的舊 id 換成新 id；沒有舊 id 時不會有任何變化。
+  factory ProgressData.fromJson(
+    Map<String, dynamic> json, {
+    Map<String, String> wordIdRenames = WordIdMigrations.renames,
+  }) {
+    String renamed(String id) => wordIdRenames[id] ?? id;
+
     List<Map<String, dynamic>> maps(Object? raw) {
       if (raw is! List) {
         return <Map<String, dynamic>>[];
@@ -185,11 +203,22 @@ class ProgressData {
     }
 
     Map<String, ReviewState> states(Object? raw) {
-      final result = <String, ReviewState>{};
-      for (final map in maps(raw)) {
-        final state = ReviewState.fromJson(map);
-        if (state != null) {
-          result[state.itemId] = state;
+      final parsed = maps(raw)
+          .map(ReviewState.fromJson)
+          .whereType<ReviewState>()
+          .toList();
+      final result = <String, ReviewState>{
+        for (final state in parsed)
+          if (renamed(state.itemId) == state.itemId) state.itemId: state,
+      };
+      final directIds = result.keys.toSet();
+      // 舊 id 的紀錄換成新 id。新舊 id 同時存在時保留原本就是新 id 的那筆：
+      // 轉換只在讀檔時做，新 id 的紀錄一定是轉換之後才出現的（例如手機上快取的
+      // 舊版網頁把舊 id 當成新字重新評了一次再寫回），有完整歷史的是新 id 那筆。
+      for (final state in parsed) {
+        final newId = renamed(state.itemId);
+        if (newId != state.itemId && !directIds.contains(newId)) {
+          result[newId] = state.withItemId(newId);
         }
       }
       return result;
@@ -203,6 +232,7 @@ class ProgressData {
       attempts: maps(json['attempts'])
           .map(QuizAttempt.fromJson)
           .whereType<QuizAttempt>()
+          .map((a) => a.withItemId(renamed(a.itemId)))
           .toList(),
       activity: maps(json['activity'])
           .map(ActivityEntry.fromJson)
