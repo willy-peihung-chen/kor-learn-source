@@ -46,6 +46,12 @@ NOT_VERBS: set[str] = {
     '데리다',
 }
 
+# 同形字裡「不是動詞」的那一張（用 id 排除，不能用韓文，否則同形的動詞也會被排除）。
+NOT_VERB_IDS: set[str] = {
+    # 第 12 批：보다 副詞「更」（動詞 보다「看」照常處理）
+    'word:보다#更',
+}
+
 # 不規則活用與例外：韓文（或 id 的 '韓文#sense'）→ 해요體。以表為準。
 OVERRIDES: dict[str, str] = {
     # 第 10 批：同形字依意思活用不同、縮略形
@@ -242,7 +248,7 @@ def build() -> tuple[dict[str, str], list[str]]:
         if not hangul.endswith('다') or is_sentence(hangul):
             continue
         last = hangul.split(' ')[-1]
-        if last in NOT_VERBS or hangul in NOT_VERBS:
+        if last in NOT_VERBS or hangul in NOT_VERBS or wid in NOT_VERB_IDS:
             continue
         tags = pos.get(last, set())
         is_verb = bool(tags & {'동', '형'}) or last in EXTRA_VERBS or hangul in EXTRA_VERBS

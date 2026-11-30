@@ -31,12 +31,14 @@ void main() {
         '바다', '해마다', '다', '뵙다', '데리다',
         '관하다', '의하다', '관련하다', '반하다',
       };
+      // 同形字裡不是動詞的那一張（보다「更」是副詞），用 id 排除；動詞 보다「看」照常有資料。
+      const excludedIds = <String>{'word:보다#更'};
       for (final word in Catalog.words) {
         final h = word.hangul;
         if (!h.endsWith('다') || _isSentence(h)) {
           continue;
         }
-        if (excluded.contains(h)) {
+        if (excluded.contains(h) || excludedIds.contains(word.id)) {
           expect(haeyoForms.containsKey(word.id), isFalse, reason: h);
         } else {
           expect(haeyoForms.containsKey(word.id), isTrue, reason: h);

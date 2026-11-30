@@ -604,7 +604,7 @@ const Map<String, String> haeyoForms = <String, String>{
   'word:깨다#破': '깨요',
   'word:갈다#換': '갈아요',
   'word:쓰다#用': '써요',
-  'word:보다': '봐요',
+  'word:보다#看': '봐요',
   'word:듣다': '들어요',
   'word:말하다': '말해요',
   'word:이야기하다': '이야기해요',

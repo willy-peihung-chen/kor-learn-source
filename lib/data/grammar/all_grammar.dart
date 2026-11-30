@@ -6,6 +6,7 @@ import 'lesson_connectors.dart';
 import 'lesson_how_korean_works.dart';
 import 'lesson_particles1.dart';
 import 'lesson_particles2.dart';
+import 'lesson_particles3.dart';
 import 'lesson_requests.dart';
 import 'lesson_speech_levels.dart';
 import 'lesson_tense_ability.dart';
@@ -22,5 +23,6 @@ const List<GrammarLessonData> allGrammarLessons = <GrammarLessonData>[
   grammarConnectors,
   grammarCommunication,
   grammarCommunication2,
+  grammarParticles3,
   grammarBanmal,
 ];

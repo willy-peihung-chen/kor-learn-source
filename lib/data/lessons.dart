@@ -239,7 +239,7 @@ class Lessons {
   static const List<PlannedLesson> planned = <PlannedLesson>[
     PlannedLesson(
       title: '單元 40 以後',
-      summary: '尚未建立。單元 1～39 已涵蓋 TOPIK I 的主要溝通情境與常用文法；之後視查核結果再決定是否往 TOPIK II 延伸。',
+      summary: '尚未建立。單元 1～41 已涵蓋 TOPIK I 的主要溝通情境與常用文法；之後視查核結果再決定是否往 TOPIK II 延伸。',
     ),
     PlannedLesson(
       title: '職場與長輩用語（합니다體、尊敬說法）',
@@ -438,7 +438,7 @@ class Lessons {
       );
 
   static const List<String> _readingWordIds = <String>[
-    'word:아이',
+    'word:아이#童',
     'word:우유',
     'word:오이',
     'word:나무',

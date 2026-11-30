@@ -744,6 +744,8 @@ word:데리다
 word:도구
 word:도둑
 word:도로
+word:도로#回
+word:도로#路
 word:도망가다
 word:도서관
 word:도시
@@ -1066,6 +1068,8 @@ word:물속
 word:물어보다
 word:물음
 word:뭐
+word:뭐#什
+word:뭐#嘆
 word:미국
 word:미디어
 word:미래
@@ -1232,6 +1236,8 @@ word:보고서
 word:보관하다
 word:보내다
 word:보다
+word:보다#更
+word:보다#看
 word:보라색
 word:보람
 word:보이다#示
@@ -1781,6 +1787,8 @@ word:아버지
 word:아빠
 word:아아
 word:아이
+word:아이#嘆
+word:아이#童
 word:아이고
 word:아이스크림
 word:아저씨
@@ -1870,6 +1878,8 @@ word:어두워지다
 word:어둠
 word:어둡다
 word:어디
+word:어디#哪
+word:어디#嘆
 word:어떡하다
 word:어떤
 word:어떻게
@@ -2400,6 +2410,7 @@ word:재작년
 word:재채기
 word:재킷
 word:쟤
+word:저#嘆
 word:저#我
 word:저#遠
 word:저거

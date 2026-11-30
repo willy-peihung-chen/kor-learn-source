@@ -1050,3 +1050,36 @@
   - `test/homographs_test.dart`（新，4 項）、`test/widget_test.dart`（+1：複習卡翻開前後）。
 - 審查：獨立審查員（Opus）無必改；採用 4 項建議：改用既有的 `Catalog.homographsOf`，不另寫一份；HomographLine 不重複判斷；說明改成「本 App 收了 N 個意思」（不是這個詞全部的意思）；註解與實際文字一致。採用後的改動只是合併重複邏輯與改字，由我複查，沒有再開第二輪審查員。
 - 驗證：第一步（只改備註）電腦 log（11/30 00:11～00:12）：validate 0 錯誤 0 警告、analyze No issues found、test 242 項全部通過。第二步電腦 log（11/30 00:25～00:26，晚於寫回）：validate 0 錯誤 0 警告、analyze No issues found、test 247 項全部通過。**尚未驗證**：手機畫面。
+
+
+### 2026-11-30 下午：第 12 批（補 6 個低頻同形意思）
+
+- 你的要求：同形字第 2 項直接做（原定 7 個）。
+- 決定：只收 6 個，**오（感嘆詞）不收**：國立國語院詞條（經 hangulhanja.com 轉載）查不到 오 的感嘆詞意思，依「不確定就不收」處理，오（五）的 id 不動。其餘 6 個都查到詞條：아이、뭐、어디、저（感嘆詞）、보다（副詞「更」）、도로（副詞「回到原狀」，原先寫「又」改為「回」，因為「又」容易和 다시／또 混淆）。sense 標記：感嘆詞統一用「嘆」（和既有的 저런、그럼 一致），其他用「更」「回」；舊卡改為 아이#童、뭐#什、어디#哪、보다#看、도로#路。
+- 改了什麼：
+  - 新卡 6 張：`topic_greetings.dart`（아이、뭐、어디 的感嘆詞）、`topic_function_pron.dart`（저#嘆）、`topic_function_degree.dart`（보다#更）、`topic_function_time.dart`（도로#回）。
+  - 舊卡加 sense 與「另有…」備註：`topic_people.dart`、`topic_function_pron.dart`、`topic_verbs_mind.dart`、`topic_transport.dart`。
+  - `lib/storage/word_id_migrations.dart`：+5 筆（도로、뭐、보다、아이、어디）。
+  - `lib/data/lessons.dart`、`lib/data/unit_lessons.dart`：改用新 id（아이#童、뭐#什 ×2、어디#哪、보다#看）。
+  - `tool/gen_haeyo_forms.py`：新增 `NOT_VERB_IDS`（用 id 排除 보다#更；不能用韓文，否則動詞 보다 也會被排除）；`lib/data/haeyo_forms.dart` 重新產生（862 個，和原本相同）。
+  - `test/fixtures/shipped_word_ids.txt`：+11（5 個新 id、6 個新卡）。
+  - `test/homographs_test.dart`：+1（6 組同形字的 id）；`test/vocab_grammar_test.dart`：「原有單字 id 不變」清單拿掉 아이（改由 WordIdMigrations 轉換）。
+- 審查：獨立審查員（Opus）沒有發現捏造的意思。必改 3 項、建議 6 項，採用：저 的 note 改「我（謙稱）」；어디 例句改 `어디, 한번 볼까요?`（原例句「한번 해 봐요」可能帶挑釁語氣，待查核）；뭐 note 改「句首或句尾」、意思改「算了；唉」；아이 意思欄與 note 對齊；보다 note 改寫比較句語序；도로 note 補「不是再一次」；저 的 sense 由「猶」改「嘆」。沒採用：sense 改兩字標記（既有 30 筆都是單字）。改後只做自動偵測，沒有再開第二輪審查員（改動僅限文字）。
+- 驗證：電腦 log（11/30 15:00～15:02，晚於寫回）：validate 0／0、selftest 0／0、levels 一致、analyze No issues found、語音補 11 段 0 失敗；**test 245 過、3 失敗**，都是這批改的測試沒跟上：(1) `haeyo_forms_test` 用韓文判斷排除，보다#更 是用 id 排除 → 測試加 `excludedIds`；(2) `homographs_test` 寫死順序，實際依主題順序 → 改 `unorderedEquals`；(3) `storage_test` 用 `word:아이` 當範例，讀檔時被轉成 `word:아이#童` → 改用 `word:우유`。修正後 test 通過（見第 13 批的 log）。**尚未驗證**：手機畫面。
+- 還沒確認：6 張新卡全是「待查核」（只經 AI 撰寫與審查；詞條來源是轉載站，不是國語院原站）；보다 的助詞「比」（A보다 B）是文法，不是單字卡，沒有新增。
+
+
+### 2026-11-30 下午：第 13 批（文法缺口 A、B 段：單元 40、41）
+
+- 你的要求：文法缺口 8 項先做 A（처럼、마다、만）和 B（이나／나、에게서／한테서）。
+- 決定：
+  - 5 個助詞放進新的文法課「助詞（三）」（`lesson_particles3.dart`，排在「溝通常用說法（二）」之後），單元只放文法卡，內容只存一份。
+  - 單元 40「聊習慣：每…、只…、像…一樣」、單元 41「生日與禮物」。單字與測驗只用既有單字庫。
+  - (이)나 的用法教「或」與「接數量表示比想像多」。原規劃寫「或；大約」，「大約」（몇 명이나 等）先不教，避免一次塞太多；屬於之後可補的內容。
+- 改了什麼：
+  - `lib/data/grammar/lesson_particles3.dart`（新，5 個文法點、15 句例句）；`all_grammar.dart` 登記。
+  - `lib/data/unit_lessons.dart`：新增 `_unitHabits`（單元 40）、`_unitBirthday`（單元 41），各 9～10 張卡、測驗 11／10 個字。
+  - `lib/data/lessons.dart`：「單元 1～39」→「單元 1～41」；`test/content_test.dart`：單元數 39 → 41。
+- 審查：第一輪獨立審查員（Opus）必改 2 項（(이)나 說明裡「時間也可以用」接在「比想像多」後面會誤導，已改成「『或』也可以用在時間」並調整順序；만 例句錯誤選項「를」放進去也是正確句子，改為「에서」），建議 9 項採用 7 項（翻譯主語、춤 的意思、처럼 練習卡換成 처럼 句子、對話改「주말에는 집에만 있어요」、給與收練習卡補對照句等）。沒採用：「일곱 시나 여덟 시」改「쯤」（這裡在示範「或」）；補「-아도 괜찮아요、-(으)ㄹ게요」註解（單元 19、25 已教）。第二輪複驗員（Opus）：無必改，採用 1 項建議（文法課說明「接法和前面一樣」）。
+- 驗證：電腦 log（11/30 15:10～15:15，晚於寫回）：validate 0 錯誤 0 警告（單元 41 個、860 句）、selftest 0／0、analyze No issues found、test 248 項全部通過（含第 12 批修好的 3 項）、語音補 141 段（共 13,669 檔）。**尚未驗證**：手機畫面。
+- 還沒確認：全部「待查核」（只經 AI 撰寫與兩輪 AI 審查）。

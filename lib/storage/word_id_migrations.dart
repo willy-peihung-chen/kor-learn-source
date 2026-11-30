@@ -37,7 +37,7 @@
 class WordIdMigrations {
   WordIdMigrations._();
 
-  /// 舊 id → 新 id。目前沒有需要轉換的字，所以是空的。
+  /// 舊 id → 新 id（已上線過、後來加了 sense 的字）。
   static const Map<String, String> renames = <String, String>{
     // 2026-11-29 第 10 批：新增同形異義字，現有卡加上 sense。
     'word:고르다': 'word:고르다#選',
@@ -70,5 +70,11 @@ class WordIdMigrations {
     'word:크다': 'word:크다#大',
     'word:팬': 'word:팬#迷',
     'word:해': 'word:해#日',
+    // 2026-11-30 第 12 批：補低頻同形意思（感嘆詞、副詞），現有卡加上 sense。
+    'word:도로': 'word:도로#路',
+    'word:뭐': 'word:뭐#什',
+    'word:보다': 'word:보다#看',
+    'word:아이': 'word:아이#童',
+    'word:어디': 'word:어디#哪',
   };
 }

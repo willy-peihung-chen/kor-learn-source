@@ -10,6 +10,24 @@ void main() {
       expect(Catalog.homographsOf(person).map((w) => w.id), <String>['word:분#分']);
     });
 
+    test('感嘆詞、副詞的同形字（2026-11-30 補）：各組都找得到', () {
+      const groups = <String, List<String>>{
+        '아이': <String>['word:아이#童', 'word:아이#嘆'],
+        '뭐': <String>['word:뭐#什', 'word:뭐#嘆'],
+        '어디': <String>['word:어디#哪', 'word:어디#嘆'],
+        '보다': <String>['word:보다#看', 'word:보다#更'],
+        '도로': <String>['word:도로#路', 'word:도로#回'],
+        '저': <String>['word:저#我', 'word:저#遠', 'word:저#嘆'],
+      };
+      for (final entry in groups.entries) {
+        final ids = Catalog.words
+            .where((w) => w.hangul == entry.key)
+            .map((w) => w.id)
+            .toList();
+        expect(ids, unorderedEquals(entry.value), reason: entry.key);
+      }
+    });
+
     test('所有單字：結果不含自己、寫法都相同，而且雙向成立', () {
       for (final word in Catalog.words) {
         final others = Catalog.homographsOf(word);

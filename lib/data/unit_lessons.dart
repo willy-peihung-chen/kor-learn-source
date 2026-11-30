@@ -201,7 +201,7 @@ Lesson _compoundVowelLesson() => Lesson(
         'word:돼지',
         'word:왜',
         'word:회사',
-        'word:뭐',
+        'word:뭐#什',
         'word:귀',
         'word:의자',
         'word:가위',
@@ -358,6 +358,8 @@ List<Lesson> buildUnitLessons() => <Lesson>[
       _unitChangePlans(),
       _unitMoving(),
       _unitOpinion(),
+      _unitHabits(),
+      _unitBirthday(),
     ];
 
 Lesson _unitIntroduce() => Lesson(
@@ -683,7 +685,7 @@ Lesson _unitWhatIsThis() => Lesson(
           'word:이것',
           'word:그것',
           'word:저것',
-          'word:뭐',
+          'word:뭐#什',
           'word:누구',
           'word:책',
           'word:가방',
@@ -1378,7 +1380,7 @@ Lesson _unitDirections() => Lesson(
       ],
       quizSeeds: <QuizSeed>[
         ..._wordSeeds(const <String>[
-          'word:어디',
+          'word:어디#哪',
           'word:여기',
           'word:저기',
           'word:화장실',
@@ -2505,7 +2507,7 @@ Lesson _unitYesterday() => Lesson(
         'word:친구',
         'word:선물',
         'word:만나다',
-        'word:보다',
+        'word:보다#看',
         'word:주다',
         'word:전화하다',
         'word:끝나다',
@@ -5439,6 +5441,248 @@ Lesson _unitOpinion() => Lesson(
         'word:하얗다',
         'word:어떻다',
         'word:어울리다',
+      ]),
+    );
+
+Lesson _unitHabits() => Lesson(
+      id: 'unit-40',
+      group: LessonGroup.unit,
+      title: '單元 40・聊習慣：每…、只…、像…一樣',
+      summary: '和同事聊運動與週末，用 마다（每…）、만（只…）、처럼（像…一樣）說自己的習慣。',
+      cards: <LessonCard>[
+        LessonCard.concept(
+          id: 'u40:goal',
+          title: '這個單元要學會什麼',
+          paragraphs: const <String>[
+            '學會說：「아침마다 공원에서 걸어요.」（每天早上在公園走路。）、「주말에만 운동해요.」（只在週末運動。）、「가수처럼 노래를 잘해요.」（唱歌像歌手一樣好。）。',
+            '做法：先認識運動和頻率的詞，再分別練 마다、만、처럼，最後聽一段和同事聊週末的對話。',
+            '每個句子底下都有語氣標籤。半語版放在「半語（額外學習）」。',
+          ],
+        ),
+        LessonCard.sound(
+          id: 'u40:words',
+          title: '先認識這些詞',
+          paragraphs: const <String>[
+            '點每一個聽三次，跟著念。',
+          ],
+          items: <SoundItem>[
+            _sound('수영', '游泳'),
+            _sound('요가', '瑜伽'),
+            _sound('춤', '舞；舞蹈（춤을 추다＝跳舞）'),
+            _sound('가수', '歌手'),
+            _sound('자전거', '腳踏車'),
+            _sound('자주', '常常'),
+            _sound('가끔', '偶爾'),
+            _sound('항상', '總是'),
+            _sound('걸어요', '走路（걷다）'),
+            _sound('잘해요', '擅長；做得好（잘하다）'),
+          ],
+        ),
+        LessonCard.concept(
+          id: 'u40:pattern',
+          title: '句型：___마다、___만、___처럼',
+          paragraphs: const <String>[
+            '三個都是接在名詞後面的助詞，有沒有收尾音都一樣寫。',
+            '「마다」＝每…：아침마다（每天早上）、주말마다（每個週末）。',
+            '「만」＝只…：물만（只有水）、주말에만（只在週末）。和 을／를 一起時直接換成 만：커피를 → 커피만。',
+            '「처럼」＝像…一樣：가수처럼（像歌手一樣）。',
+            '說頻率的副詞：항상（總是）＞ 자주（常常）＞ 가끔（偶爾）。「일주일에 한 번」＝一週一次。',
+          ],
+        ),
+        _grammarCard('mada'),
+        _grammarCard('man'),
+        _grammarCard('cheoreom'),
+        LessonCard.sound(
+          id: 'u40:drill1',
+          title: '練習・每…（마다）',
+          paragraphs: const <String>[
+            '每句點一下聽，再自己大聲念一次。',
+          ],
+          items: <SoundItem>[
+            _sound('아침마다 공원에서 걸어요.', '每天早上在公園走路。', SpeechTag.polite),
+            _sound('주말마다 수영을 해요.', '每個週末都去游泳。', SpeechTag.polite),
+            _sound('일요일마다 요가를 배워요.', '每個星期天都學瑜伽。', SpeechTag.polite),
+            _sound('버스가 십 분마다 와요.', '公車每十分鐘來一班。', SpeechTag.polite),
+            _sound('사람마다 생각이 달라요.', '每個人的想法都不一樣。', SpeechTag.polite),
+          ],
+        ),
+        LessonCard.sound(
+          id: 'u40:drill2',
+          title: '練習・只…（만）',
+          paragraphs: const <String>[
+            '注意 만 放的位置：을／를 換成 만；에、에서 後面再加 만。',
+          ],
+          items: <SoundItem>[
+            _sound('저는 아침에 커피만 마셔요.', '我早上只喝咖啡。', SpeechTag.polite),
+            _sound('주말에만 운동해요.', '只在週末運動。', SpeechTag.polite),
+            _sound('자전거는 공원에서만 타요.', '腳踏車只在公園騎。', SpeechTag.polite),
+            _sound('한 개만 주세요.', '給我一個就好。', SpeechTag.polite),
+            _sound('잠깐만 기다려 주세요.', '請稍等一下。', SpeechTag.polite),
+          ],
+        ),
+        LessonCard.sound(
+          id: 'u40:drill3',
+          title: '練習・像…一樣（처럼）',
+          paragraphs: const <String>[
+            '「처럼」前面放拿來比的人或東西。',
+          ],
+          items: <SoundItem>[
+            _sound('민수 씨는 가수처럼 노래를 잘해요.', '民秀唱歌像歌手一樣好。', SpeechTag.polite),
+            _sound('한국 사람처럼 한국어를 잘하고 싶어요.', '我想像韓國人一樣把韓語說好。', SpeechTag.polite),
+            _sound('오늘은 여름처럼 더워요.', '今天熱得像夏天一樣。', SpeechTag.polite),
+            _sound('언니는 배우처럼 예뻐요.', '姊姊像演員一樣漂亮。', SpeechTag.polite),
+            _sound('아이처럼 웃어요.', '像小孩一樣笑。', SpeechTag.polite),
+          ],
+        ),
+        LessonCard.sound(
+          id: 'u40:dialog',
+          title: '短對話：和同事聊週末',
+          paragraphs: const <String>[
+            'A、B 是同事，在聊週末做什麼。「춰요」是 추다（跳舞）的 해요體。先照順序聽一遍，再遮住中文，試著只靠聲音聽懂。',
+          ],
+          items: <SoundItem>[
+            _line('A', '주말에 보통 뭐 해요?', '你週末通常做什麼？', SpeechTag.polite),
+            _line('B', '저는 주말마다 춤을 배워요.', '我每個週末都去學跳舞。', SpeechTag.polite),
+            _line('A', '와, 재미있겠어요. 춤을 잘 춰요?', '哇，感覺很有趣。你很會跳嗎？', SpeechTag.polite),
+            _line('B', '아직 잘 못 춰요. 가수처럼 잘 추고 싶어요.', '還跳不好。我想跳得像歌手一樣好。', SpeechTag.polite),
+            _line('A', '저는 요즘 운동을 거의 안 해요. 주말에는 집에만 있어요.', '我最近幾乎不運動，週末都只待在家裡。', SpeechTag.polite),
+            _line('B', '그럼 같이 배워요. 일주일에 한 번만 가도 괜찮아요.', '那一起學吧。一週只去一次也沒關係。', SpeechTag.polite),
+            _line('A', '좋아요. 다음 주에 같이 가요.', '好啊，下週一起去吧。', SpeechTag.polite),
+          ],
+        ),
+      ],
+      quizSeeds: _wordSeeds(const <String>[
+        'word:수영',
+        'word:요가',
+        'word:춤',
+        'word:가수',
+        'word:자전거',
+        'word:자주',
+        'word:가끔',
+        'word:항상',
+        'word:걷다',
+        'word:잘하다',
+        'word:일주일',
+      ]),
+    );
+
+Lesson _unitBirthday() => Lesson(
+      id: 'unit-41',
+      group: LessonGroup.unit,
+      title: '單元 41・生日與禮物',
+      summary: '同事生日，用 (이)나（或）挑禮物、約時間，用 에게서／한테서（從某人那裡）說誰送了什麼。',
+      cards: <LessonCard>[
+        LessonCard.concept(
+          id: 'u41:goal',
+          title: '這個單元要學會什麼',
+          paragraphs: const <String>[
+            '學會說：「꽃이나 케이크를 살까요?」（要買花還是蛋糕？）、「친구한테서 선물을 받았어요.」（從朋友那裡收到了禮物。）。',
+            '做法：先認識禮物的詞，再練「A 或 B」的 (이)나、「從某人那裡」的 에게서／한테서，最後聽一段同事生日的對話。',
+            '每個句子底下都有語氣標籤。半語版放在「半語（額外學習）」。',
+          ],
+        ),
+        LessonCard.sound(
+          id: 'u41:words',
+          title: '先認識這些詞',
+          paragraphs: const <String>[
+            '點每一個聽三次，跟著念。',
+          ],
+          items: <SoundItem>[
+            _sound('생일', '生日'),
+            _sound('선물', '禮物'),
+            _sound('꽃', '花'),
+            _sound('케이크', '蛋糕'),
+            _sound('지갑', '錢包'),
+            _sound('시계', '手錶；時鐘'),
+            _sound('향수', '香水'),
+            _sound('카드', '卡片'),
+            _sound('받아요', '收到（받다）'),
+            _sound('축하해요', '祝賀；恭喜（축하하다）'),
+          ],
+        ),
+        LessonCard.concept(
+          id: 'u41:pattern',
+          title: '句型：A(이)나 B、___한테서 받았어요',
+          paragraphs: const <String>[
+            '「(이)나」＝或：有收尾音用 이나（지갑이나 시계），沒有用 나（커피나 차）。「하고」是兩個都要，「(이)나」是選其中一個。',
+            '「(이)나」接在數量後面，表示比想像的多：한 시간이나 기다렸어요（足足等了一個小時）。',
+            '「에게서／한테서」＝從（某人）那裡，常和 받다、듣다、배우다 一起用。한테서 比較口語。',
+            '方向要分清楚：친구한테 줬어요（給了朋友）／친구한테서 받았어요（從朋友那裡收到）。',
+            '祝賀生日：「생일 축하해요!」（生日快樂！）。說「給（某人）」用 한테（單元 14 學過的 에게／한테）。',
+          ],
+        ),
+        _grammarCard('ina_na'),
+        _grammarCard('egeseo_hanteseo'),
+        LessonCard.sound(
+          id: 'u41:drill1',
+          title: '練習・A 或 B（(이)나）',
+          paragraphs: const <String>[
+            '先看前一個字有沒有收尾音，再選 이나 或 나。',
+          ],
+          items: <SoundItem>[
+            _sound('생일 선물로 지갑이나 시계를 사고 싶어요.', '生日禮物想買錢包或手錶。', SpeechTag.polite),
+            _sound('꽃이나 케이크를 살까요?', '要買花還是蛋糕？', SpeechTag.polite),
+            _sound('커피나 차를 드릴까요?', '要給您咖啡還是茶？', SpeechTag.polite),
+            _sound('주말에는 책이나 영화를 봐요.', '週末會看書或看電影。', SpeechTag.polite),
+            _sound('친구를 한 시간이나 기다렸어요.', '我足足等了朋友一個小時。', SpeechTag.polite),
+          ],
+        ),
+        LessonCard.sound(
+          id: 'u41:drill2',
+          title: '練習・從某人那裡（에게서／한테서）',
+          paragraphs: const <String>[
+            '「누구한테서」＝從誰那裡。',
+          ],
+          items: <SoundItem>[
+            _sound('친구한테서 생일 선물을 받았어요.', '從朋友那裡收到了生日禮物。', SpeechTag.polite),
+            _sound('어머니한테서 편지를 받았어요.', '收到了媽媽寄來的信。', SpeechTag.polite),
+            _sound('이 노래는 언니에게서 배웠어요.', '這首歌是跟姊姊學的。', SpeechTag.polite),
+            _sound('그 소식은 친구한테서 들었어요.', '那個消息是聽朋友說的。', SpeechTag.polite),
+            _sound('그 향수는 누구한테서 받았어요?', '那瓶香水是誰送你的？', SpeechTag.polite),
+          ],
+        ),
+        LessonCard.sound(
+          id: 'u41:drill3',
+          title: '練習・給與收（한테／한테서）',
+          paragraphs: const <String>[
+            '一樣是朋友和花，方向不同，助詞也不同。',
+          ],
+          items: <SoundItem>[
+            _sound('저는 친구한테 꽃을 줬어요.', '我送了花給朋友。', SpeechTag.polite),
+            _sound('저는 친구한테서 꽃을 받았어요.', '我從朋友那裡收到了花。', SpeechTag.polite),
+            _sound('동생한테 카드를 줬어요.', '我給了弟弟（妹妹）卡片。', SpeechTag.polite),
+            _sound('동생한테서 카드를 받았어요.', '我收到了弟弟（妹妹）給的卡片。', SpeechTag.polite),
+          ],
+        ),
+        LessonCard.sound(
+          id: 'u41:dialog',
+          title: '短對話：同事的生日',
+          paragraphs: const <String>[
+            '今天是 B 的生日，A 送禮物給 B。「마음에 들어요」＝喜歡、中意。先照順序聽一遍，再遮住中文，試著只靠聲音聽懂。',
+          ],
+          items: <SoundItem>[
+            _line('A', '생일 축하해요! 이거 선물이에요.', '生日快樂！這是禮物。', SpeechTag.polite),
+            _line('B', '와, 정말 고마워요! 뭐예요?', '哇，真謝謝你！是什麼？', SpeechTag.polite),
+            _line('A', '향수예요. 마음에 들어요?', '是香水。你喜歡嗎？', SpeechTag.polite),
+            _line('B', '네, 정말 좋아요. 오늘 선물을 많이 받았어요.', '嗯，很喜歡。我今天收到很多禮物。', SpeechTag.polite),
+            _line('A', '누구한테서 받았어요?', '是誰送的？', SpeechTag.polite),
+            _line('B', '동생한테서 꽃을 받았고, 친구들한테서 케이크를 받았어요.', '弟弟（妹妹）送了花，朋友們送了蛋糕。', SpeechTag.polite),
+            _line('B', '저녁에 집에서 파티를 해요. 일곱 시나 여덟 시에 오세요.', '晚上在家裡辦派對，請七點或八點來。', SpeechTag.honorific),
+            _line('A', '좋아요. 꼭 갈게요.', '好，我一定去。', SpeechTag.polite),
+          ],
+        ),
+      ],
+      quizSeeds: _wordSeeds(const <String>[
+        'word:생일',
+        'word:선물',
+        'word:꽃',
+        'word:케이크',
+        'word:지갑',
+        'word:시계',
+        'word:향수',
+        'word:카드',
+        'word:받다',
+        'word:축하하다',
       ]),
     );
 

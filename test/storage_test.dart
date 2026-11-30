@@ -41,8 +41,8 @@ void main() {
         completedLessons: <String>{'hangul-1'},
         learnedItems: <String>{'letter:ㅏ', 'letter:ㅓ'},
         reviews: <String, ReviewState>{
-          'word:아이': Srs.review(
-            itemId: 'word:아이',
+          'word:우유': Srs.review(
+            itemId: 'word:우유',
             rating: ReviewRating.normal,
             now: now,
           ),
@@ -63,7 +63,7 @@ void main() {
       final back = ProgressData.fromJson(data.toJson());
       expect(back.completedLessons, <String>{'hangul-1'});
       expect(back.learnedItems, <String>{'letter:ㅏ', 'letter:ㅓ'});
-      expect(back.reviews['word:아이']!.intervalDays, 1);
+      expect(back.reviews['word:우유']!.intervalDays, 1);
       expect(back.attempts.single.kind, QuizKind.letterName);
       expect(back.attempts.single.correct, isFalse);
       expect(back.activity.single.count, 3);
@@ -82,7 +82,7 @@ void main() {
           'not a map',
         ],
         'reviews': <dynamic>[
-          <String, dynamic>{'itemId': 'word:아이'},
+          <String, dynamic>{'itemId': 'word:우유'},
         ],
       });
       expect(back.completedLessons, <String>{'hangul-1'});
