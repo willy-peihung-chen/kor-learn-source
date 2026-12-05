@@ -6,6 +6,7 @@ import 'app_scope.dart';
 import 'lesson_page.dart';
 import 'progress_page.dart';
 import 'review_page.dart';
+import 'sentence_review_page.dart';
 import 'widgets.dart';
 
 /// 首頁：今日學習。
@@ -34,6 +35,23 @@ class HomePage extends StatelessWidget {
         '${state.newReverseReadyCount} 張中文→韓文新卡',
       if (mistakes > 0) '$mistakes 題錯題',
     ];
+
+    final sentenceDue = state.sentenceDueCount;
+    final sentenceNew = state.newSentenceReadyCount;
+    final sentenceParts = <String>[
+      if (sentenceDue > 0) '$sentenceDue 句到期',
+      if (sentenceNew > 0) '$sentenceNew 句新句子',
+    ];
+    final String sentenceDetail;
+    if (state.sentenceCardIds.isEmpty) {
+      sentenceDetail = '學過文法課後，看中文句、自己說出整句韓文。';
+    } else if (sentenceParts.isNotEmpty) {
+      sentenceDetail = '看中文句、自己說出整句韓文：${sentenceParts.join('、')}。';
+    } else if (state.newWordsPaused && state.unseenSentenceCount > 0) {
+      sentenceDetail = '到期的單字卡太多，新句子先暫停。';
+    } else {
+      sentenceDetail = '看中文句、自己說出整句韓文。目前沒有到期的句子。';
+    }
 
     void startLearning() {
       if (nextLesson != null) {
@@ -97,6 +115,14 @@ class HomePage extends StatelessWidget {
                 ? 3
                 : 2,
           ),
+        ),
+        _TaskCard(
+          icon: Icons.record_voice_over_outlined,
+          title: '句子口說練習',
+          detail: sentenceDetail,
+          done: state.didToday('sentence_review'),
+          actionLabel: '去練習',
+          onPressed: () => openSentenceReview(context),
         ),
         const SizedBox(height: 8),
         FilledButton.icon(

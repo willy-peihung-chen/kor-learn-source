@@ -389,6 +389,138 @@ class AppState extends ChangeNotifier {
     _commit();
   }
 
+  // ---- 句子練習（看中文句，自己說出韓文句） ----
+
+  /// 每天新加入的句子卡張數（第一次評分的那天算一張）。到期卡積壓時一起暫停。
+  static const int newSentencesPerDay = 5;
+
+  /// 每一輪最多出的到期句子卡張數。
+  static const int dueSentencesPerRound = 20;
+
+  /// 可以練的句子：已學過的文法點裡的例句（見 [learnedGrammarExampleIds]），
+  /// 依教材順序。還沒學過的文法不會出，避免考沒教過的東西。
+  ///
+  /// 注意：句子卡的 id 是 `gram:<文法點>:<序號>`，複習紀錄以序號對應例句。
+  /// 文法點的例句只能在尾端新增；在中間插入或刪除，舊紀錄會對到別的句子。
+  List<String> get sentenceCardIds => learnedGrammarExampleIds;
+
+  /// 今天第一次評分的句子卡張數。
+  int get newSentencesLearnedToday {
+    final today = now;
+    return _data.sentenceReviews.values
+        .where((r) =>
+            r.firstReviewedAt != null && isSameDay(r.firstReviewedAt!, today))
+        .length;
+  }
+
+  /// 今天的新句子額度還剩幾張（不管有沒有暫停）。
+  int get newSentencesLeftToday {
+    final left = newSentencesPerDay - newSentencesLearnedToday;
+    return left < 0 ? 0 : left;
+  }
+
+  /// 現在一輪可以加入的新句子張數（額度用完或單字到期卡積壓時為 0）。
+  int get newSentencesAvailable => newWordsPaused ? 0 : newSentencesLeftToday;
+
+  /// 還沒練過的句子張數（已學文法範圍內）。
+  int get unseenSentenceCount => ReviewQueue.newIds(
+        itemIds: sentenceCardIds,
+        states: _data.sentenceReviews,
+      ).length;
+
+  /// 現在到期的句子卡張數（只算已學文法範圍內的）。
+  int get sentenceDueCount => ReviewQueue.dueIds(
+        itemIds: sentenceCardIds,
+        states: _data.sentenceReviews,
+        now: now,
+      ).length;
+
+  /// 現在一輪實際能加入的新句子張數。
+  int get newSentenceReadyCount {
+    final unseen = unseenSentenceCount;
+    final available = newSentencesAvailable;
+    return unseen < available ? unseen : available;
+  }
+
+  /// 組一輪句子練習：到期卡（最早到期的先，最多 [dueSentencesPerRound] 張）
+  /// → 今天還能加的新句子（[newSentencesAvailable]）。
+  List<String> buildSentenceQueue() => ReviewQueue.build(
+        itemIds: sentenceCardIds,
+        states: _data.sentenceReviews,
+        now: now,
+        newLimit: newSentencesAvailable,
+        dueLimit: dueSentencesPerRound,
+      );
+
+  /// 剛答錯、還在等 10 分鐘的句子卡（[Srs.relearnDelay]）。
+  List<String> get relearningSentenceIds {
+    final current = now;
+    return sentenceCardIds.where((id) {
+      final state = _data.sentenceReviews[id];
+      return state != null &&
+          state.repetitions == 0 &&
+          state.lapses > 0 &&
+          !state.isDue(current);
+    }).toList();
+  }
+
+  /// 這張句子卡還沒評過。
+  bool isNewSentence(String exampleId) =>
+      !_data.sentenceReviews.containsKey(exampleId);
+
+  /// 練過（評過普通或熟悉）的句子數。
+  int get passedSentenceCount =>
+      _data.sentenceReviews.values.where((r) => r.passed).length;
+
+  /// 尚未到期的句子卡中，最早的下次複習時間；沒有時為 null。
+  DateTime? get nextSentenceDueAt {
+    final current = now;
+    DateTime? best;
+    for (final id in sentenceCardIds) {
+      final state = _data.sentenceReviews[id];
+      if (state == null || state.isDue(current)) {
+        continue;
+      }
+      final at = state.availableAt;
+      if (best == null || at.isBefore(best)) {
+        best = at;
+      }
+    }
+    return best;
+  }
+
+  /// 評一張句子卡（id 是文法例句 id）。用和單字卡相同的 [Srs] 規則排程。
+  void rateSentence(String exampleId, ReviewRating rating) {
+    final current = now;
+    final previous = _data.sentenceReviews[exampleId];
+    _data.sentenceReviews[exampleId] = Srs.review(
+      previous: previous,
+      itemId: exampleId,
+      rating: rating,
+      now: current,
+    );
+    final countedToday =
+        previous != null && isSameDay(previous.lastReviewedAt, current);
+
+    // 同一天連續的句子練習合併成一筆紀錄（和單字複習分開記）。
+    final last = _data.activity.isEmpty ? null : _data.activity.last;
+    if (last != null &&
+        last.type == 'sentence_review' &&
+        isSameDay(last.at, current)) {
+      _data.activity[_data.activity.length - 1] = ActivityEntry(
+        type: 'sentence_review',
+        label: last.label,
+        at: current,
+        count: countedToday ? last.count : last.count + 1,
+      );
+    } else if (!countedToday) {
+      _data.activity.add(
+        ActivityEntry(type: 'sentence_review', label: '句子練習', at: current),
+      );
+    }
+    _commit();
+  }
+
   // ---- 測驗 ----
 
   /// 記錄一題作答結果，回傳是否答對。

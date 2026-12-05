@@ -105,6 +105,8 @@ String describeActivity(ActivityEntry entry) {
       return '完成課程：${entry.label}';
     case 'review':
       return '單字複習 ${entry.count} 張';
+    case 'sentence_review':
+      return '句子練習 ${entry.count} 句';
     default:
       return entry.label;
   }
@@ -116,6 +118,8 @@ IconData _activityIcon(String type) {
       return Icons.menu_book_outlined;
     case 'review':
       return Icons.style_outlined;
+    case 'sentence_review':
+      return Icons.record_voice_over_outlined;
     default:
       return Icons.quiz_outlined;
   }
