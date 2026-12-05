@@ -120,6 +120,8 @@ const GrammarLessonData grammarBasicSentences = GrammarLessonData(
         '■ 跟中文比',
         '中文用語氣詞或「嗎」表示問句，韓文的 -아요／어요 不用改字，句尾語調上揚就是問句：가요?（去嗎？）',
         '它表示現在的事實或習慣，有時也能表示很近的未來，例如 내일 가요（明天去）。',
+        '同一個形式也能用來邀對方「一起…吧」，要看上下文和語氣判斷，常和 같이（一起）連用：같이 먹어요（一起吃吧）。',
+        '這種說法比 -(으)ㅂ시다 客氣；想先問對方意見時用 -(으)ㄹ까요?（要不要…？）。',
         '■ 常見錯誤',
         '不要寫成 먹아요、가아요、하요：先看母音選 아요／어요，再看要不要縮短。',
       ],
@@ -127,6 +129,8 @@ const GrammarLessonData grammarBasicSentences = GrammarLessonData(
         GrammarExample('학교에 [가요].', '去學校。', <String>['가어요', '가아요', '가다요']),
         GrammarExample('밥을 [먹어요].', '吃飯。', <String>['먹아요', '먹요', '먹다요']),
         GrammarExample('공부를 [해요].', '讀書。', <String>['하아요', '하어요', '하요']),
+        // 例句只能加在最後（句子練習的紀錄以序號對應）。
+        GrammarExample('같이 커피를 [마셔요].', '一起喝咖啡吧。', <String>['마시아요', '마셔어요', '마시다요']),
       ],
     ),
     GrammarPoint(
