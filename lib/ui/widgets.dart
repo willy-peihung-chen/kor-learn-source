@@ -107,6 +107,8 @@ String describeActivity(ActivityEntry entry) {
       return '單字複習 ${entry.count} 張';
     case 'sentence_review':
       return '句子練習 ${entry.count} 句';
+    case 'drill':
+      return '句型替換練習 ${entry.count} 組';
     default:
       return entry.label;
   }
@@ -120,6 +122,8 @@ IconData _activityIcon(String type) {
       return Icons.style_outlined;
     case 'sentence_review':
       return Icons.record_voice_over_outlined;
+    case 'drill':
+      return Icons.swap_horiz;
     default:
       return Icons.quiz_outlined;
   }

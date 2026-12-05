@@ -731,6 +731,99 @@ def check_speak_strings(report: Report) -> None:
                 report.error(os.path.basename(path), f'speak 含單獨字母：{m.group(1)}')
 
 
+# ---------------------------------------------------------------- 句型替換練習
+
+@dataclass
+class DStep:
+    change: str
+    zh: str
+    ko: str
+
+
+@dataclass
+class Drill:
+    id: str
+    title: str
+    frame: str
+    required: list[str]
+    steps: list[DStep]
+
+
+def load_drills(src: str | None = None) -> list[Drill]:
+    if src is None:
+        path = os.path.join(DATA, 'drills.dart')
+        if not os.path.exists(path):
+            return []
+        src = read(path)
+    src = strip_comments(src)
+    drills = []
+    for m in re.finditer(r'PatternDrill\(', src):
+        body, _ = bracket_body(src, m.end() - 1)
+        req_m = re.search(r'requiredPointIds:\s*<String>\[([^\]]*)\]', body)
+        steps = []
+        for sm in re.finditer(r'DrillStep\(', body):
+            sbody, _ = bracket_body(body, sm.end() - 1)
+            parts = [strings_in(p)[0] if strings_in(p) else '' for p in split_top(sbody)]
+            steps.append(DStep(*(parts + ['', '', ''])[:3]))
+        def sarg(name: str) -> str:
+            raw = named_arg(body, name) or ''
+            found = strings_in(raw)
+            return found[0] if found else ''
+
+        drills.append(Drill(
+            id=sarg('id'),
+            title=sarg('title'),
+            frame=sarg('frame'),
+            required=strings_in(req_m.group(1)) if req_m else [],
+            steps=steps,
+        ))
+    return drills
+
+
+def check_drills(drills: list[Drill], words: list[Word], grammar: list[GPoint], report: Report) -> None:
+    if not drills and os.path.exists(os.path.join(DATA, 'drills.dart')):
+        report.error('句型練習', 'lib/data/drills.dart 存在，但讀不到任何 PatternDrill（格式可能改了）')
+    gids = {g.id for g in grammar}
+    nouns = {w.hangul for w in words if not w.hangul.endswith('다') and ' ' not in w.hangul}
+    ids = [d.id for d in drills]
+    for did in {i for i in ids if ids.count(i) > 1}:
+        report.error('句型練習', f'id 重複：{did}')
+    for d in drills:
+        where = f'句型練習 {d.id}（{d.title}）'
+        if not d.id or not re.fullmatch(r'[a-z0-9_]+', d.id):
+            report.error(where, f'id 只能用小寫英文、數字、底線：{d.id}')
+        lint_chinese(d.title, where, report)
+        if not d.title or not d.frame:
+            report.error(where, '標題（title）與句型（frame）不能是空的')
+        if not d.required:
+            report.error(where, '沒有列出需要的文法點（requiredPointIds）')
+        for gid in d.required:
+            if gid not in gids:
+                report.error(where, f'文法點不存在：{gid}')
+        if len(d.steps) < 3:
+            report.error(where, '步驟少於 3 步')
+        seen = set()
+        for i, st in enumerate(d.steps, start=1):
+            sw = f'{where} 第 {i} 步'
+            if not st.change or not st.zh or not st.ko:
+                report.error(sw, '說明、中文、韓文都不能是空的')
+                continue
+            lint_chinese(st.change + st.zh, sw, report)
+            lint_korean(st.ko, sw, report, sentence=True)
+            lint_particles(st.ko, nouns, sw, report)
+            if HANGUL_RE.search(st.zh):
+                report.error(sw, f'中文題目含韓文（等於直接露出答案）：{st.zh}')
+            if not re.search(r'[.?!]$', st.ko):
+                report.error(sw, f'韓文句子要以 . ? ! 結尾：{st.ko}')
+            elif not POLITE_END.search(last_clause(st.ko)):
+                report.error(sw, f'句尾不是敬語：{st.ko}')
+            if BANMAL_PRONOUN.search(st.ko):
+                report.error(sw, f'出現半語代名詞：{st.ko}')
+            if st.ko in seen:
+                report.error(sw, f'和前面的步驟重複：{st.ko}')
+            seen.add(st.ko)
+
+
 # ---------------------------------------------------------------- 主程式
 
 def check_word_levels(words: list[Word], report: Report, *, data: str | None = None,
@@ -792,7 +885,10 @@ def main() -> int:
     check_grammar(grammar, report)
     check_units(units, words, grammar, report)
     check_speak_strings(report)
+    drills = load_drills()
+    check_drills(drills, words, grammar, report)
     print_report(report, units)
+    print(f'句型練習 {len(drills)} 組、{sum(len(d.steps) for d in drills)} 句。')
     if '--list' in sys.argv:
         for u in units:
             print(f'\n## {u.id} {u.title}')

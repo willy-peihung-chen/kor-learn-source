@@ -1,4 +1,5 @@
 import 'content_models.dart';
+import 'drills.dart';
 import 'grammar/all_grammar.dart';
 import 'hangul_letters.dart';
 import 'vocab/all_topics.dart';
@@ -24,6 +25,15 @@ class Catalog {
 
   static final List<WordTopic> topics =
       List<WordTopic>.unmodifiable(allWordTopics);
+
+  /// 句型替換練習（依教材順序）。
+  static final List<PatternDrill> drills =
+      List<PatternDrill>.unmodifiable(patternDrills);
+
+  static final Map<String, PatternDrill> _drillById =
+      <String, PatternDrill>{for (final d in drills) d.id: d};
+
+  static PatternDrill? drillById(String id) => _drillById[id];
 
   static final List<GrammarLessonData> grammarLessons =
       List<GrammarLessonData>.unmodifiable(allGrammarLessons);

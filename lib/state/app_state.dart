@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../data/catalog.dart';
+import '../data/content_models.dart';
 import '../data/lessons.dart';
 import '../data/quiz_types.dart';
 import '../data/word_levels.dart';
@@ -324,17 +325,27 @@ class AppState extends ChangeNotifier {
   /// 已學過的文法點所包含的例句 id，混合測驗用。
   /// 「學過」包含：看過基礎文法課的文法卡，或看過單元裡引用這個文法點的說明卡。
   List<String> get learnedGrammarExampleIds {
+    final learnedPoints = learnedGrammarPointIds;
+    return <String>[
+      for (final point in Catalog.grammarPoints)
+        if (learnedPoints.contains(point.id))
+          for (var i = 0; i < point.examples.length; i++) point.exampleId(i),
+    ];
+  }
+
+  /// 已學過的文法點 id：看過基礎文法課的文法卡，或看過單元裡引用這個文法點的說明卡。
+  Set<String> get learnedGrammarPointIds {
     final learned = _data.learnedItems;
-    final pointIds = <String>{
+    final fromLessons = <String>{
       for (final lesson in Lessons.all)
         for (final card in lesson.cards)
           if (learned.contains(card.id)) ...card.grammarPointIds,
     };
-    return <String>[
+    return <String>{
       for (final point in Catalog.grammarPoints)
-        if (learned.contains(point.cardId) || pointIds.contains(point.id))
-          for (var i = 0; i < point.examples.length; i++) point.exampleId(i),
-    ];
+        if (learned.contains(point.cardId) || fromLessons.contains(point.id))
+          point.id,
+    };
   }
 
   /// 尚未到期的卡片中，最早的下次複習時間；沒有時為 null。
@@ -516,6 +527,75 @@ class AppState extends ChangeNotifier {
     } else if (!countedToday) {
       _data.activity.add(
         ActivityEntry(type: 'sentence_review', label: '句子練習', at: current),
+      );
+    }
+    _commit();
+  }
+
+  // ---- 句型替換練習（整組練完自評一次） ----
+
+  /// 這組練習還沒學過的文法點（依 [PatternDrill.requiredPointIds] 的順序）。
+  /// 空的代表已開放。
+  /// 注意：不存在的文法點 id 會被略過（等於不擋）；靠 tool/validate_content.py
+  /// 與 test/drill_test.dart 檢查 id 都存在。
+  List<GrammarPoint> missingPointsOf(PatternDrill drill) {
+    final learned = learnedGrammarPointIds;
+    return <GrammarPoint>[
+      for (final id in drill.requiredPointIds)
+        if (!learned.contains(id))
+          if (Catalog.grammarPointById(id) case final point?) point,
+    ];
+  }
+
+  bool isDrillUnlocked(PatternDrill drill) => missingPointsOf(drill).isEmpty;
+
+  /// 已開放的練習（依教材順序）。
+  List<PatternDrill> get unlockedDrills =>
+      Catalog.drills.where(isDrillUnlocked).toList();
+
+  /// 這組練習還沒練過。
+  bool isNewDrill(String drillId) => !_data.drillReviews.containsKey(drillId);
+
+  /// 這組練習現在到期（練過、而且到了下次複習時間）。
+  bool isDrillDue(String drillId) =>
+      _data.drillReviews[drillId]?.isDue(now) ?? false;
+
+  /// 這組練習下次可以複習的時間；沒練過時為 null。
+  DateTime? drillAvailableAt(String drillId) =>
+      _data.drillReviews[drillId]?.availableAt;
+
+  /// 已開放、現在到期的練習數。
+  int get dueDrillCount =>
+      unlockedDrills.where((d) => isDrillDue(d.id)).length;
+
+  /// 已開放、還沒練過的練習數。
+  int get newDrillCount => unlockedDrills.where((d) => isNewDrill(d.id)).length;
+
+  /// 練完一組後自評（用和單字卡相同的 [Srs] 規則排下次複習）。
+  void rateDrill(String drillId, ReviewRating rating) {
+    final current = now;
+    final previous = _data.drillReviews[drillId];
+    _data.drillReviews[drillId] = Srs.review(
+      previous: previous,
+      itemId: drillId,
+      rating: rating,
+      now: current,
+    );
+    final countedToday =
+        previous != null && isSameDay(previous.lastReviewedAt, current);
+
+    // 同一天連續的句型練習合併成一筆紀錄。
+    final last = _data.activity.isEmpty ? null : _data.activity.last;
+    if (last != null && last.type == 'drill' && isSameDay(last.at, current)) {
+      _data.activity[_data.activity.length - 1] = ActivityEntry(
+        type: 'drill',
+        label: last.label,
+        at: current,
+        count: countedToday ? last.count : last.count + 1,
+      );
+    } else if (!countedToday) {
+      _data.activity.add(
+        ActivityEntry(type: 'drill', label: '句型替換練習', at: current),
       );
     }
     _commit();

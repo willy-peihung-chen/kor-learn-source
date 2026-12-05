@@ -189,3 +189,43 @@ class GrammarLessonData {
   final List<GrammarIntro> intros;
   final List<GrammarPoint> points;
 }
+
+/// 句型替換練習的一步：在前一步的句子上改一個地方。
+class DrillStep {
+  const DrillStep(this.change, this.zh, this.ko);
+
+  /// 這一步改了什麼（例如「換地點」「改成否定」）。
+  final String change;
+
+  /// 題目：中文句子。
+  final String zh;
+
+  /// 答案：韓文句子（日常禮貌體）。
+  final String ko;
+}
+
+/// 一組句型替換練習：固定一個句型，一步一步換詞、加時間、改否定或問句。
+///
+/// 教材內容由 AI 撰寫，尚未經母語者或官方查核（見 docs/content_sources.md）。
+class PatternDrill {
+  const PatternDrill({
+    required this.id,
+    required this.title,
+    required this.frame,
+    required this.requiredPointIds,
+    required this.steps,
+  });
+
+  final String id;
+
+  /// 例如「去哪裡」。
+  final String title;
+
+  /// 句型框架，例如「___에 가요.」。
+  final String frame;
+
+  /// 要先學過這些文法點（全部）才會開放；文法點 id 見 [GrammarPoint.id]。
+  final List<String> requiredPointIds;
+
+  final List<DrillStep> steps;
+}

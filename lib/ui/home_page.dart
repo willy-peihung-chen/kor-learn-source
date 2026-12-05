@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../util/format.dart';
 import 'about_page.dart';
+import 'drill_page.dart';
 import 'app_scope.dart';
 import 'lesson_page.dart';
 import 'progress_page.dart';
@@ -51,6 +52,20 @@ class HomePage extends StatelessWidget {
       sentenceDetail = '到期的單字卡太多，新句子先暫停。';
     } else {
       sentenceDetail = '看中文句、自己說出整句韓文。目前沒有到期的句子。';
+    }
+
+    final unlockedDrills = state.unlockedDrills.length;
+    final drillParts = <String>[
+      if (state.dueDrillCount > 0) '${state.dueDrillCount} 組到期',
+      if (state.newDrillCount > 0) '${state.newDrillCount} 組還沒練過',
+    ];
+    final String drillDetail;
+    if (unlockedDrills == 0) {
+      drillDetail = '固定一個句型，一步一步換詞、改否定或問句。學過需要的文法後開放。';
+    } else if (drillParts.isEmpty) {
+      drillDetail = '已開放 $unlockedDrills 組，目前沒有到期的練習。';
+    } else {
+      drillDetail = '已開放 $unlockedDrills 組：${drillParts.join('、')}。';
     }
 
     void startLearning() {
@@ -123,6 +138,14 @@ class HomePage extends StatelessWidget {
           done: state.didToday('sentence_review'),
           actionLabel: '去練習',
           onPressed: () => openSentenceReview(context),
+        ),
+        _TaskCard(
+          icon: Icons.swap_horiz,
+          title: '句型替換練習',
+          detail: drillDetail,
+          done: state.didToday('drill'),
+          actionLabel: '去練句型',
+          onPressed: () => openDrills(context),
         ),
         const SizedBox(height: 8),
         FilledButton.icon(

@@ -80,3 +80,30 @@ leak_fp = [w.meaning for w in leak_good if v.answer_leaks(w)]
 print('答案外露 漏抓:', leak_miss); print('答案外露 誤報:', leak_fp)
 r = v.Report(); v.check_words(words, r)
 print('答案外露 現有單字庫:', [i.where for i in r.issues if '直接露出答案' in i.message])
+
+# 句型替換練習：結構與句子錯誤要抓到；現有資料不能誤報。
+_drill_ok = """
+PatternDrill(id: 'x_ok', title: '測試', frame: '___에 가요.', requiredPointIds: <String>['e'],
+  steps: <DrillStep>[DrillStep('基本句', '去學校。', '학교에 가요.'), DrillStep('換地點', '去公司。', '회사에 가요.'), DrillStep('加時間', '明天去公司。', '내일 회사에 가요.')]),
+"""
+# 每個案例：（錯誤的資料, 應該出現在錯誤訊息裡的關鍵字）
+drill_cases = {
+    '文法點不存在': (_drill_ok.replace("<String>['e']", "<String>['no_such_point']"), '文法點不存在'),
+    '步驟太少': (_drill_ok.replace(", DrillStep('加時間', '明天去公司。', '내일 회사에 가요.')", ''), '少於 3 步'),
+    '句尾不是敬語': (_drill_ok.replace('회사에 가요.', '회사에 가.'), '不是敬語'),
+    '中文含韓文': (_drill_ok.replace('去公司。', '去회사。'), '中文題目含韓文'),
+    '助詞與收尾音': (_drill_ok.replace('학교에 가요.', '학교을 가요.'), '助詞與收尾音不合'),
+    '簡體字': (_drill_ok.replace('去學校。', '去学校。'), '簡體字'),
+    '重複步驟': (_drill_ok.replace("DrillStep('換地點', '去公司。', '회사에 가요.')", "DrillStep('換地點', '去學校嗎。', '학교에 가요.')"), '重複'),
+    'id 格式': (_drill_ok.replace("id: 'x_ok'", "id: 'X-OK'"), 'id 只能用'),
+    '標題空白': (_drill_ok.replace("title: '測試'", "title: ''"), '不能是空的'),
+}
+drill_miss = []
+for name, (src, key) in drill_cases.items():
+    r = v.Report(); v.check_drills(v.load_drills(src), words, grammar, r)
+    if not any(key in i.message for i in r.errors): drill_miss.append(name)
+r = v.Report(); v.check_drills(v.load_drills(_drill_ok), words, grammar, r)
+drill_fp = [i.message for i in r.issues]
+r = v.Report(); v.check_drills(v.load_drills(), words, grammar, r)
+drill_fp += [i.message for i in r.issues]
+print('句型練習 漏抓:', drill_miss); print('句型練習 誤報:', drill_fp)

@@ -102,6 +102,7 @@ class ProgressData {
     Map<String, ReviewState>? reviews,
     Map<String, ReviewState>? reverseReviews,
     Map<String, ReviewState>? sentenceReviews,
+    Map<String, ReviewState>? drillReviews,
     List<QuizAttempt>? attempts,
     List<ActivityEntry>? activity,
     this.extraNewWordsDate,
@@ -114,6 +115,7 @@ class ProgressData {
         reviews = reviews ?? <String, ReviewState>{},
         reverseReviews = reverseReviews ?? <String, ReviewState>{},
         sentenceReviews = sentenceReviews ?? <String, ReviewState>{},
+        drillReviews = drillReviews ?? <String, ReviewState>{},
         attempts = attempts ?? <QuizAttempt>[],
         activity = activity ?? <ActivityEntry>[];
 
@@ -132,6 +134,10 @@ class ProgressData {
   /// 句子練習（看中文句、說出韓文句）的複習狀態，以文法例句 id（`gram:<文法點>:<序號>`）為鍵
   /// （2026-12-05 新增；舊紀錄沒有這項，讀回來是空的）。
   final Map<String, ReviewState> sentenceReviews;
+
+  /// 句型替換練習（整組自評一次）的複習狀態，以練習 id（`PatternDrill.id`）為鍵
+  /// （2026-12-05 新增；舊紀錄沒有這項，讀回來是空的）。
+  final Map<String, ReviewState> drillReviews;
   final List<QuizAttempt> attempts;
   final List<ActivityEntry> activity;
 
@@ -154,6 +160,7 @@ class ProgressData {
     'reviews',
     'reverseReviews',
     'sentenceReviews',
+    'drillReviews',
     'attempts',
     'activity',
     'extraNewWordsDate',
@@ -182,6 +189,8 @@ class ProgressData {
         if (sentenceReviews.isNotEmpty)
           'sentenceReviews':
               sentenceReviews.values.map((r) => r.toJson()).toList(),
+        if (drillReviews.isNotEmpty)
+          'drillReviews': drillReviews.values.map((r) => r.toJson()).toList(),
         'attempts': attempts.map((a) => a.toJson()).toList(),
         'activity': activity.map((a) => a.toJson()).toList(),
         if (extraNewWordsDate != null) ...<String, dynamic>{
@@ -241,6 +250,7 @@ class ProgressData {
       reverseReviews: states(json['reverseReviews']),
       // 句子卡的 id 是文法例句 id，不受單字 id 改名影響（renamed 對它不會有變化）。
       sentenceReviews: states(json['sentenceReviews']),
+      drillReviews: states(json['drillReviews']),
       attempts: maps(json['attempts'])
           .map(QuizAttempt.fromJson)
           .whereType<QuizAttempt>()
